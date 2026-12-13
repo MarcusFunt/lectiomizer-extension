@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { UploadedEditorFile } from '@/lib/lectio/client';
-import { fileLinkHtml, imageHtml, tableHtml, toAbsolute } from './feedback-html';
-import { deferLectioImages, loadLectioImages, needsDownload, withoutBlobSrc } from '@/components/lectio-media';
+import { fileLinkHtml, imageHtml, tableHtml } from './feedback-html';
+import { deferLectioImages, loadLectioImages, withoutBlobSrc } from '@/components/lectio-media';
 
 export interface FeedbackEditorHandle {
   getHtml(): string;
@@ -60,11 +60,15 @@ interface ToolState {
 const EMPTY_STATE: ToolState = { bold: false, italic: false, strike: false, sub: false, sup: false, ul: false, ol: false, quote: false, link: false, align: 'left', block: 'p' };
 const BLOCK_SELECTOR = 'p, h1, h2, h3, li, blockquote, td, th';
 
-const imageSize = (src: string) =>
+const imageSize = (file: File) =>
   new Promise<{ width: number; height: number } | null>((resolve) => {
     const img = new Image();
-    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
-    img.onerror = () => resolve(null);
+    const src = URL.createObjectURL(file);
+    const finish = () => {
+      URL.revokeObjectURL(src);
+      resolve(img.naturalWidth ? { width: img.naturalWidth, height: img.naturalHeight } : null);
+    };
+    img.onload = img.onerror = finish;
     img.src = src;
   });
 
@@ -101,7 +105,6 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
     initial.current = withoutBlobSrc(el.innerHTML);
     onDirtyChange?.(false);
     checkEmpty();
-    // The phone app downloads the document's Lectio pictures itself; a no-op elsewhere.
     return loadLectioImages(el);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
@@ -302,8 +305,7 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
         const res = await onUpload(file);
         const asImage = kind === 'image' || /^image\/(png|jpe?g|gif)$/i.test(file.type);
         if (asImage) {
-          // The phone app can't load the picture by its address to measure it; it is shown at its own size there.
-          const size = needsDownload(toAbsolute(res.url)) ? null : await imageSize(toAbsolute(res.url));
+          const size = await imageSize(file);
           insertHtml(deferLectioImages(`<p>${imageHtml(res.url, size?.width, size?.height)}</p>`));
           if (area.current) uploaded.current.push(loadLectioImages(area.current));
         } else insertHtml(fileLinkHtml(res.url, res.fileName));

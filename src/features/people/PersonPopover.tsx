@@ -63,7 +63,6 @@ function PersonCard({ person, onNavigate }: { person: PersonRef; onNavigate: () 
   const name = p.parsed.name || profile?.name || entry?.name || p.parsed.code;
   const kind = p.kind;
   const photo = profile?.photo ?? null;
-  // The address itself in the extension; downloaded with the session in the phone app (null until it has).
   const photoSrc = useLectioSrc(photo) ?? undefined;
   const loadingCard = p.resolving || (!!p.cardId && p.profile.isPending);
 
