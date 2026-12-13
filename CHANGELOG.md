@@ -5,6 +5,10 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.4.2
+
+- Lærerbedømmelser og lokalebedømmelser virker igen, så du kan se og give 👍/👎.
+
 ## 2.4.1
 
 - Dialoger, menuer og paneler åbner og lukker mere glidende, og knapper og kontakter reagerer tydeligere, når du trykker.
