@@ -24,6 +24,7 @@ export default defineConfig({
   },
   manifest: ({ browser, manifestVersion }) => ({
     name: 'Lectiomizer Personal',
+    incognito: browser === 'firefox' ? 'not_allowed' : 'split',
     description: 'Et nyt, hurtigt Lectio – dit skema, opgaver, beskeder og karakterer samlet ét sted.',
     // declarativeNetRequestWithHostAccess: "Åbn Lectiomizer i stedet for Lectio" (src/lib/takeover.ts).
     // No install warning; it only acts on hosts we already have (lectio.dk).

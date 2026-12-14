@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
 import { extApi, isExtension } from '@/lib/storage';
 import { isMobile, platformHost } from '@/lib/platform';
+import { launchGuest, supportsGuest } from '@/lib/guest';
 
 // In the phone app these are whole screens (the bars are hidden meanwhile), kept clear of the
 // status bar and home indicator; `top` starts the content at the top rather than centring it.
@@ -40,6 +41,33 @@ function Frame({ children, overlay, top }: { children: React.ReactNode; overlay?
 // Set when the school was chosen in this tab, so the login prompt can tell a
 // first sign-in from a returning student whose Lectio session ran out.
 let pickedNow = false;
+
+function GuestStart({ remember, setRemember }: { remember?: boolean; setRemember?: (value: boolean) => void }) {
+  const checkbox = typeof remember === 'boolean';
+  const guest = remember === false;
+  const [status, setStatus] = useState('');
+  const [working, setWorking] = useState(false);
+  if (!supportsGuest(extApi)) {
+    return <p className="mt-4 text-sm text-fg-muted">Vil du undgå at gemme data på denne enhed? Åbn Lectio i browserens private vindue. Lectiomizers gæstevisning er ikke tilgængelig her.</p>;
+  }
+  async function openGuest() {
+    setWorking(true);
+    const result = await launchGuest(extApi);
+    setWorking(false);
+    setStatus(result === 'permission'
+      ? 'Tillad først Lectiomizer i inkognito i browserens udvidelsesindstillinger, og prøv igen.'
+      : result === 'opened'
+        ? 'Se efter gæstevisningen i inkognitovinduet.'
+        : 'Kunne ikke åbne et inkognitovindue. Ingen gæstedata er hentet.');
+  }
+  return <section className="mt-4 border-t border-border pt-3">
+    {checkbox && <label className="flex items-center justify-center gap-2 text-sm"><input type="checkbox" checked={remember} onChange={(e) => setRemember?.(e.target.checked)} /> Husk mine data på denne enhed</label>}
+    {(!checkbox || guest) && <Button type="button" className="mt-2" variant="ghost" onClick={() => void openGuest()} disabled={working}>Fortsæt som gæst</Button>}
+    {!checkbox && <p className="mt-1 text-sm text-fg-muted">På en offentlig computer? Brug gæstevisningen, før du vælger skole.</p>}
+    {checkbox && guest && <p className="mt-1 text-sm text-fg-muted">Brug gæsteknappen, ikke det almindelige login. Gæsten åbner et separat inkognitovindue.</p>}
+    {status && <p role="status" className="mt-2 text-sm">{status}</p>}
+  </section>;
+}
 
 export function SchoolPicker() {
   const { settings, update } = useSettings();
@@ -79,6 +107,7 @@ export function SchoolPicker() {
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-fg-subtle" />
           <Input inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="Søg efter skole…" value={q} onChange={(e) => setQ(e.target.value)} className="h-12 rounded-xl pl-10 shadow-pop" />
         </div>
+        <GuestStart />
         <div className="mt-3 rounded-2xl border border-border bg-surface p-1.5 shadow-card">{rows}</div>
       </Frame>
     );
@@ -88,7 +117,8 @@ export function SchoolPicker() {
         <h1 className="text-[28px] font-semibold tracking-[-0.03em]">Velkommen til Lectiomizer</h1>
         <p className="mt-2 text-fg-muted">Et hurtigere og pænere Lectio. Vælg din skole for at komme i gang.</p>
       </div>
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-pop">
+      <GuestStart />
+      <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface shadow-pop">
         <div className="relative border-b border-border p-3">
           <Search className="absolute top-1/2 left-6 size-4 -translate-y-1/2 text-fg-subtle" />
           <Input autoFocus placeholder="Søg efter skole…" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-9" />
@@ -114,10 +144,12 @@ export function LoginGate({
   const { update } = useSettings();
   const [opened, setOpened] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [remember, setRemember] = useState(true);
   const returning = !pickedNow;
   // The phone app shows Lectio's login on top of itself and knows when it closes.
   const host = isMobile ? platformHost() : null;
   const open = () => {
+    if (!remember) return;
     setOpened(true);
     if (host) {
       setBusy(true);
@@ -134,6 +166,7 @@ export function LoginGate({
     else window.open(loginUrl(school.id), '_blank');
   };
   const otherSchool = () => {
+    if (!remember) return;
     pickedNow = false;
     update({ school: null });
   };
@@ -157,17 +190,18 @@ export function LoginGate({
               </>
             )}
           </p>
+          <GuestStart remember={remember} setRemember={setRemember} />
           <div className="mt-7 flex flex-col gap-2">
-            <Button variant="primary" size="lg" onClick={open} disabled={working} className="h-12 text-[16px]">
+            <Button variant="primary" size="lg" onClick={open} disabled={working || !remember} className="h-12 text-[16px]">
               {working ? <RotateCw className="animate-spin" /> : <LogIn />} {working ? 'Tjekker…' : returning ? 'Log ind igen' : 'Log ind med Lectio'}
             </Button>
             {/* Without the app's own login browser (in a web browser) the student has to say when they are done. */}
-            {!host && opened && !working && (
+            {!host && opened && !working && remember && (
               <Button variant="ghost" onClick={onCheck} className="h-11 text-[15px]">
                 <Check /> Jeg er logget ind
               </Button>
             )}
-            <Button variant="ghost" onClick={otherSchool} disabled={busy} className="h-11 text-[15px]">
+            <Button variant="ghost" onClick={otherSchool} disabled={busy || !remember} className="h-11 text-[15px]">
               {returning ? 'Vælg en anden skole' : 'Skift skole'}
             </Button>
           </div>
@@ -196,19 +230,20 @@ export function LoginGate({
             </p>
           </>
         )}
+        <GuestStart remember={remember} setRemember={setRemember} />
         <div className="mt-6 flex flex-col gap-2">
-          <Button variant="primary" size="lg" onClick={open}>
+          <Button variant="primary" size="lg" onClick={open} disabled={!remember}>
             {returning ? 'Ja, log ind igen' : 'Log ind med Lectio'} <ExternalLink />
           </Button>
-          <Button variant="ghost" onClick={onCheck} disabled={checking} className={cn(!opened && 'hidden')}>
+          <Button variant="ghost" onClick={onCheck} disabled={checking || !remember} className={cn(!opened && 'hidden')}>
             {checking ? <RotateCw className="animate-spin" /> : <Check />} {checking ? 'Tjekker…' : 'Jeg er logget ind'}
           </Button>
           {returning ? (
-            <Button variant="ghost" onClick={otherSchool}>
+            <Button variant="ghost" onClick={otherSchool} disabled={!remember}>
               Nej, vælg en anden skole
             </Button>
           ) : (
-            <button type="button" onClick={otherSchool} className="mt-2 text-[13px] text-fg-subtle hover:text-fg">
+            <button type="button" onClick={otherSchool} disabled={!remember} className="mt-2 text-[13px] text-fg-subtle hover:text-fg">
               Skift skole
             </button>
           )}
