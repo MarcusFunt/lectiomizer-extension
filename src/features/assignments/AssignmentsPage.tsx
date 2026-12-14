@@ -19,6 +19,7 @@ import { markCurrentFilterOff } from '@/lib/lectio/assignment-filter';
 import { useTerm } from '@/lib/lectio/useTerm';
 import { InlineError, StatusBadge, SubjectDot, UrgencyBadge } from './parts';
 import { MonthCalendar } from './MonthCalendar';
+import { HoldPicker } from './HoldPicker';
 import { useStudentStore } from '@/features/messages/store';
 
 type View = 'all' | Group;
@@ -99,6 +100,17 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
   const holds = useMemo(() => holdsOf(data.assignments), [data.assignments]);
   const visible = useMemo(() => data.assignments.filter((a) => matches(a, search, hold)), [data.assignments, search, hold]);
   const grouped = useMemo(() => groupAssignments(visible, now), [visible, now]);
+  // Per hold in the current tab and search, ignoring the hold filter itself.
+  const holdCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    let total = 0;
+    for (const a of data.assignments) {
+      if (!matches(a, search, '') || (view !== 'all' && groupOf(a, now) !== view)) continue;
+      counts.set(a.hold, (counts.get(a.hold) ?? 0) + 1);
+      total++;
+    }
+    return { counts, total };
+  }, [data.assignments, search, view, now]);
   const filtered = search.trim() !== '' || hold !== '';
   const [layout, setLayout] = useLayout();
   const filters = useFilterToggle(loaded);
@@ -125,27 +137,7 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" />
             <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søg i opgaver…" className="pl-9" />
           </label>
-          {holds.length > 1 && (
-            <label className="relative">
-              <span className="sr-only">Vis hold</span>
-              <select
-                value={hold}
-                onChange={(e) => setHold(e.target.value)}
-                className={cn(
-                  'h-9 appearance-none rounded-lg border border-border bg-surface pr-8 pl-3 text-sm text-fg outline-none hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent/15 mobile:h-11 mobile:rounded-xl mobile:text-base',
-                  hold && 'border-accent/50 bg-accent-soft/50',
-                )}
-              >
-                <option value="">Alle hold</option>
-                {holds.map((h) => (
-                  <option key={h} value={h}>
-                    {h}
-                  </option>
-                ))}
-              </select>
-              <ChevronRight className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 rotate-90 text-fg-subtle" />
-            </label>
-          )}
+          {holds.length > 1 && <HoldPicker holds={holds} counts={holdCounts.counts} total={holdCounts.total} value={hold} onChange={setHold} />}
           <Segmented
             value={layout}
             onChange={setLayout}
