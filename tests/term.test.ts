@@ -104,11 +104,11 @@ describe('session year', () => {
 });
 
 describe('background check in an earlier year', () => {
-  const index: Record<string, string> = JSON.parse(readFileSync('fixtures/index.json', 'utf8'));
+  const index: Record<string, string> = JSON.parse(readFileSync('fixtures-test/index.json', 'utf8'));
   const fixture = (url: string) => {
     const path = new URL(url).pathname.toLowerCase();
     const key = Object.keys(index).find((k) => k.split('?')[0] === path);
-    return key ? readFileSync('fixtures/' + index[key], 'utf8') : null;
+    return key ? readFileSync('fixtures-test/' + index[key], 'utf8') : null;
   };
   const withYear = (year: number, forside = year) =>
     setTransport({

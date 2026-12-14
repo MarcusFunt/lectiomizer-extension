@@ -33,6 +33,11 @@ const draft = args.includes('--draft');
 const xpiArg = args.includes('--xpi') ? args[args.indexOf('--xpi') + 1] : null;
 const submitToChromeStore = args.includes('--chrome-store');
 
+if (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).lectiomizerPersonalBuild === true) {
+  console.error('Publishing is disabled for this personal branch. Build local packages instead.');
+  process.exit(1);
+}
+
 const root = resolve(import.meta.dirname, '..');
 process.chdir(root);
 if (existsSync('.env')) process.loadEnvFile('.env');

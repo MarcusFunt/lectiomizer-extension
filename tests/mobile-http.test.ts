@@ -175,14 +175,22 @@ describe('createAppFetch', () => {
     expect(native).not.toHaveBeenCalled();
   });
 
-  it('falls back to native HTTP where the web view is turned away, and remembers it', async () => {
+  it('falls back for safe reads where the web view is turned away, and remembers it', async () => {
     const { http, web, native } = setup();
     web.mockRejectedValue(new TypeError('Failed to fetch'));
-    await http('https://llm.example/v1/chat/completions', { method: 'POST', ...stream });
-    await http('https://llm.example/v1/chat/completions', { method: 'POST', ...stream });
+    await http('https://llm.example/v1/chat/completions', { method: 'GET', ...stream });
+    await http('https://llm.example/v1/chat/completions', { method: 'GET', ...stream });
     expect(web).toHaveBeenCalledTimes(1);
     expect(native).toHaveBeenCalledTimes(2);
     expect((native.mock.calls[0] as unknown[])[2]).toEqual({ timeout: 300_000 });
+  });
+
+  it('never retries a streaming write in native HTTP after an ambiguous browser failure', async () => {
+    const { http, web, native } = setup();
+    web.mockRejectedValueOnce(new TypeError('Response lost'));
+    await expect(http('https://llm.example/v1/chat/completions', { method: 'POST', ...stream })).rejects.toThrow('Response lost');
+    expect(web).toHaveBeenCalledTimes(1);
+    expect(native).not.toHaveBeenCalled();
   });
 
   it('does not send a request twice once streaming is known to work there', async () => {

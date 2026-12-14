@@ -16,7 +16,7 @@ android {
     namespace = "dk.lectiomizer.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "dk.lectiomizer.app"
+        applicationId "dk.lectiomizer.personal"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"

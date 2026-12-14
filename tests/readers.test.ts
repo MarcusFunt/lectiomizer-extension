@@ -11,10 +11,10 @@ import { readAbsence } from '@/lib/lectio/readers/absence.js';
 import { readActivity } from '@/lib/lectio/readers/activity.js';
 import { readDayNotes, readSchedule } from '@/lib/lectio/readers/schedule.js';
 
-const index: Record<string, string> = JSON.parse(readFileSync('fixtures/index.json', 'utf8'));
+const index: Record<string, string> = JSON.parse(readFileSync('fixtures-test/index.json', 'utf8'));
 const load = (path: string) => {
   const key = Object.keys(index).find((k) => k.startsWith('/lectio/123/' + path.toLowerCase()))!;
-  return parseDocument(readFileSync('fixtures/' + index[key], 'utf8'), 'https://www.lectio.dk' + key);
+  return parseDocument(readFileSync('fixtures-test/' + index[key], 'utf8'), 'https://www.lectio.dk' + key);
 };
 
 describe('readers on fetched (DOMParser) documents', () => {

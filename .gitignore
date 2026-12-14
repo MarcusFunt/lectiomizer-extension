@@ -10,6 +10,8 @@ artifacts/
 .idea/
 # Captured Lectio pages (may hold personal data) – never commit
 fixtures/
+fixtures-demo/
+fixtures-test/
 .DS_Store
 # The teacher-ratings server's database
 server/data/
@@ -24,3 +26,5 @@ safari/build/
 *.p12
 .dev.vars
 *.har
+
+android/.kotlin/

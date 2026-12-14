@@ -34,14 +34,14 @@ export interface Loaded<T> {
 const SLOW_MS = 20_000;
 
 /** The live page, or – when Lectio can't be reached (or is very slow) – its last saved copy. */
-async function fetchOrSaved(school: string, url: string): Promise<{ doc: Document; savedAt?: number }> {
+async function fetchOrSaved(school: string, url: string, owner: string | null): Promise<{ doc: Document; savedAt?: number }> {
   const live = getPage(url);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const slow = new Promise<'slow'>((resolve) => (timer = setTimeout(() => resolve('slow'), SLOW_MS)));
   try {
     const first = await Promise.race([live, slow]);
     if (first !== 'slow') return { doc: first };
-    const saved = await loadSavedPage(school, url);
+    const saved = await loadSavedPage(school, url, owner);
     if (saved) {
       live.catch(() => {});
       return saved;
@@ -49,7 +49,7 @@ async function fetchOrSaved(school: string, url: string): Promise<{ doc: Documen
     return { doc: await live };
   } catch (error) {
     if (!isUnreachable(error)) throw error;
-    const saved = await loadSavedPage(school, url);
+    const saved = await loadSavedPage(school, url, owner);
     if (!saved) throw error;
     return saved;
   } finally {
@@ -74,10 +74,17 @@ export function useLectioPage<T>(path: string | null, read: (doc: Document) => T
     queryKey: ['lectio', url, read.name],
     enabled: !!url,
     queryFn: async () => {
-      const { doc, savedAt } = await fetchOrSaved(school, url!);
+      const key = ['session', school];
+      const verified = queryClient.getQueryState<string>(key);
+      const owner = verified?.status === 'success' && verified.fetchStatus === 'idle' ? verified.data || null : null;
+      const { doc, savedAt } = await fetchOrSaved(school, url!, owner);
+      const current = queryClient.getQueryState<string>(key);
+      if (owner && (current?.status !== 'success' || current.data !== owner)) throw new NotLoggedInError();
+      const pageOwner = readElevId(doc);
+      if (owner && pageOwner && pageOwner !== owner) throw new NotLoggedInError();
       const data = read(doc);
       if (savedAt !== undefined) return { doc, data, url: url!, offline: { savedAt } };
-      void savePage(school, url!, doc, readElevId(doc));
+      if (owner && pageOwner === owner) void savePage(school, url!, doc, owner);
       return { doc, data, url: url! };
     },
     ...options,

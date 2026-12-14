@@ -6,6 +6,14 @@ import { isMobile } from '../platform';
 import { createPageLocks } from './page-lock';
 
 export const ORIGIN = 'https://www.lectio.dk';
+const LECTIO_ORIGINS = new Set([ORIGIN, 'https://lectio.dk']);
+
+function assertLectioDestination(value: string) {
+  const url = new URL(value);
+  if (!LECTIO_ORIGINS.has(url.origin) || url.username || url.password) {
+    throw new Error('Anmodningen blev blokeret: adressen tilhører ikke Lectio.');
+  }
+}
 
 export class NotLoggedInError extends Error {
   constructor() {
@@ -111,6 +119,7 @@ export const setLectioHttp = (f: typeof fetch) => {
  * instead of fetch, so no request can start a sign-in race (see above).
  */
 export async function lectioFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  assertLectioDestination(url);
   const send = async () => {
     await waitTurn();
     return (lectioHttp ?? fetch)(url, { credentials: 'include', ...init });
@@ -391,6 +400,9 @@ export async function postback(doc: Document, options: PostbackOptions): Promise
     if (name) set(name, value);
   }
   const action = new URL(form.getAttribute('action') || doc.URL, doc.URL).href;
+  assertLectioDestination(action);
+  const schoolOf = (value: string) => new URL(value).pathname.match(/^\/lectio\/(\d+)\//i)?.[1];
+  if (!schoolOf(doc.URL) || schoolOf(doc.URL) !== schoolOf(action)) throw new Error('Formularen tilhører ikke denne skole.');
   let body: Body;
   if (options.files?.length) {
     body = new FormData();

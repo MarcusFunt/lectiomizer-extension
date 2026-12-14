@@ -107,7 +107,7 @@ describe('the phone app\'s storage', () => {
     expect(await storage.get('chatAccount')).toEqual({ connected: true });
   });
 
-  it('shows a write at once and lands writes to one key in order', async () => {
+  it('waits for committed writes to one key in order', async () => {
     const prefs = home({}, 5);
     const storage = createStorage({ prefs: prefs.store, files: home().store });
     const writes = [storage.set('sync', { n: 1 }), storage.set('sync', { n: 2 }), storage.set('sync', { n: 3 })];

@@ -65,7 +65,7 @@ describe('grade and absence feeds', () => {
   });
 
   const fixture = (file: string, url: string) => {
-    const doc = new DOMParser().parseFromString(readFileSync(`fixtures/${file}`, 'utf8'), 'text/html');
+    const doc = new DOMParser().parseFromString(readFileSync(`fixtures-test/${file}`, 'utf8'), 'text/html');
     const base = doc.createElement('base');
     base.href = url;
     doc.head.prepend(base);

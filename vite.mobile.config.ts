@@ -1,5 +1,5 @@
-// The phone app's web build. `npm run dev:mobile` serves it on :5198 with the captured
-// Lectio pages from ./fixtures (as dev:app does); `npm run build:mobile` writes dist-mobile
+// The phone app's web build. `npm run dev:mobile` serves it on :5198 with synthetic
+// Lectio pages from ./fixtures-demo (as dev:app does); `npm run build:mobile` writes dist-mobile
 // for Capacitor (capacitor.config.ts). The mode is always "mobile": src/lib/platform.ts
 // reads it, so nothing here ends up in the extension.
 //
@@ -11,7 +11,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fixtures } from './vite.app.config';
+import { fixtures, previewFs } from './vite.app.config';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const { version } = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as { version: string };
@@ -30,5 +30,5 @@ export default defineConfig({
   resolve: { alias: { '@': resolve(__dirname, 'src') } },
   plugins: [react(), tailwindcss(), fixtures()],
   build: { outDir: resolve(__dirname, 'dist-mobile'), emptyOutDir: true },
-  server: { port: 5198, strictPort: true, host: true, cors: true },
+  server: { port: 5198, strictPort: true, host: '127.0.0.1', cors: false, fs: previewFs },
 });

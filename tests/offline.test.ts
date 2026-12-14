@@ -76,10 +76,14 @@ describe('save and load', () => {
     const doc = parseDocument(html, url);
     expect(serialisePage(doc)).not.toContain('AAAA');
     await savePage('123', url, doc, '42');
-    const saved = await loadSavedPage('123', url);
+    const saved = await loadSavedPage('123', url, '42');
     expect(saved?.doc.querySelector('#p')?.textContent).toBe('Hej');
     expect(saved?.doc.URL).toBe(url);
+    expect(await loadSavedPage('123', url, '43')).toBeNull();
+    expect(await loadSavedPage('123', url, null)).toBeNull();
+    await savePage('123', url, parseDocument('<p id="p">Unknown</p>', url), null);
+    expect((await loadSavedPage('123', url, '42'))?.doc.querySelector('#p')?.textContent).toBe('Hej');
     expect(saved?.doc.querySelectorAll('base')).toHaveLength(1);
-    expect(await loadSavedPage('123', `${base}OpgaverElev.aspx`)).toBeNull();
+    expect(await loadSavedPage('123', `${base}OpgaverElev.aspx`, '42')).toBeNull();
   });
 });

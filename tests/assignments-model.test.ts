@@ -73,14 +73,14 @@ describe('postback helpers', () => {
 describe('fixtures', () => {
   const index: Record<string, string> = (() => {
     try {
-      return JSON.parse(readFileSync('fixtures/index.json', 'utf8'));
+      return JSON.parse(readFileSync('fixtures-test/index.json', 'utf8'));
     } catch {
       return {};
     }
   })();
   const load = (path: string) => {
     const key = Object.keys(index).find((k) => k.startsWith('/lectio/123/' + path));
-    return key ? parseDocument(readFileSync('fixtures/' + index[key], 'utf8'), 'https://www.lectio.dk' + key) : null;
+    return key ? parseDocument(readFileSync('fixtures-test/' + index[key], 'utf8'), 'https://www.lectio.dk' + key) : null;
   };
   it.skipIf(!Object.keys(index).length)('every list row links to an in-app assignment', () => {
     const data = readAssignments(load('opgaverelev.aspx')!);

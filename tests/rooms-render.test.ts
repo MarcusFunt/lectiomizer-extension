@@ -15,7 +15,7 @@ const { default: RoomsPage } = await import('@/features/rooms/RoomsPage');
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const base = 'https://www.lectio.dk/lectio/123/';
-const schedule = readFileSync('fixtures/beaab8c9c5f46708.html', 'utf8');
+const schedule = readFileSync('fixtures-test/beaab8c9c5f46708.html', 'utf8');
 
 it('renders rooms with lessons without an update loop', async () => {
   setTransport({

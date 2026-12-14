@@ -96,6 +96,7 @@ export function createStorage(homes: Record<Home['store'], KeyValue>): MobileSto
 
   const read = async (key: string): Promise<string | null> => {
     const home = homeOf(key);
+    await queues.get(key);
     if (home.keep && memory.has(key)) return memory.get(key)!;
     if (home.store === 'prefs' && allPrefsKnown) return null;
     const raw = await inTurn(key, () => homes[home.store].get(key));
@@ -122,17 +123,21 @@ export function createStorage(homes: Record<Home['store'], KeyValue>): MobileSto
       if (value === undefined) return this.remove([key]);
       const home = homeOf(key);
       const raw = JSON.stringify(value);
-      if (home.keep) memory.set(key, raw);
-      changed(key, raw);
-      await inTurn(key, () => homes[home.store].set(key, raw));
+      await inTurn(key, async () => {
+        await homes[home.store].set(key, raw);
+        if (home.keep) memory.set(key, raw);
+        changed(key, raw);
+      });
     },
     async remove(keys) {
       await Promise.all(
         keys.map((key) => {
           const home = homeOf(key);
-          if (home.keep) memory.set(key, null);
-          changed(key, null);
-          return inTurn(key, () => homes[home.store].remove(key));
+          return inTurn(key, async () => {
+            await homes[home.store].remove(key);
+            if (home.keep) memory.set(key, null);
+            changed(key, null);
+          });
         }),
       );
     },
@@ -175,7 +180,12 @@ const files: KeyValue = {
     await Filesystem.writeFile({ ...at(key), data: value, encoding: Encoding.UTF8, recursive: true });
   },
   async remove(key) {
-    await Filesystem.deleteFile(at(key)).catch(() => {}); // already gone
+    try {
+      await Filesystem.deleteFile(at(key));
+    } catch (error) {
+      // The pinned Capacitor plugin's FileNotFound code. All other failures must reach the caller.
+      if ((error as { code?: string } | null)?.code !== 'OS-PLUG-FILE-0008') throw error;
+    }
   },
   async keys() {
     try {

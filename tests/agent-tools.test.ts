@@ -5,7 +5,7 @@ import { NotLoggedInError, parseDocument } from '@/lib/lectio/client';
 import { createLectioTools, resolveUrl, when } from '@/lib/agent/tools';
 import { TOOL_SPECS } from '@/lib/agent/tool-specs.js';
 
-const index: Record<string, string> = JSON.parse(readFileSync('fixtures/index.json', 'utf8'));
+const index: Record<string, string> = JSON.parse(readFileSync('fixtures-test/index.json', 'utf8'));
 const norm = (raw: string) => {
   const u = new URL(raw, 'https://www.lectio.dk');
   const params = [...u.searchParams.entries()].sort(([a], [b]) => a.localeCompare(b));
@@ -16,7 +16,7 @@ const load = async (url: string) => {
   const key = /type=visbesked/i.test(url) ? '/lectio/123/beskeder2.aspx?demo=traad' : norm(url);
   const file = index[key] || Object.entries(index).find(([k]) => k.split('?')[0] === key.split('?')[0])?.[1];
   if (!file) throw new Error('no fixture ' + key);
-  return parseDocument(readFileSync('fixtures/' + file, 'utf8'), url);
+  return parseDocument(readFileSync('fixtures-test/' + file, 'utf8'), url);
 };
 const tools = (links: 'relative' | 'absolute' = 'relative') => createLectioTools({ schoolId: '123', load, links, now: () => new Date(2026, 10, 16, 9, 0) });
 
