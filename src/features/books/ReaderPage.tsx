@@ -115,7 +115,7 @@ export default function ReaderPage() {
     el.classList.remove('ib-flash');
     void (el as HTMLElement).offsetWidth;
     el.classList.add('ib-flash');
-  }, [pageId, cid, loaded]);
+  }, [host, pageId, cid, loaded]);
 
   const [pop, setPop] = useState<Pop | null>(null);
   const selected = useRef<Selected | null>(null);
@@ -210,7 +210,7 @@ export default function ReaderPage() {
   useEffect(() => stop, [pageId, stop]);
 
   const favorite = favorites.includes(host);
-  const original = `https://${host}/${pageId ? `?id=${pageId}` : ''}`;
+  const original = `https://${host}/${pageId ? `?id=${pageId}` : ''}${cid ? `#c${cid}` : ''}`;
 
   if (book.error)
     return (
@@ -299,7 +299,7 @@ export default function ReaderPage() {
                 className="ib-reader"
                 style={{ '--book-font': FONT_FAMILY[settings.font], '--book-size': `${settings.size}px`, '--book-leading': settings.leading } as React.CSSProperties}
               >
-                {page.data.crumbs.length > 1 && (
+                {pageId !== book.data?.frontId && (
                   <nav aria-label="Placering" className="mb-2 flex flex-wrap items-center gap-1 text-[12.5px] text-fg-subtle">
                     {page.data.crumbs.slice(1, -1).map((c) => (
                       <span key={c.id} className="flex items-center gap-1">
@@ -309,6 +309,7 @@ export default function ReaderPage() {
                         <ChevronRight className="size-3" />
                       </span>
                     ))}
+                    <span aria-current="page" className="font-medium tabular-nums" title="Sidens id i iBogens link">Side {pageId}</span>
                   </nav>
                 )}
                 <h1 id="ib-title" className="mb-6 text-[28px] leading-tight font-semibold tracking-[-0.025em] text-fg text-balance">

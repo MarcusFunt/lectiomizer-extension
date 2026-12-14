@@ -3,7 +3,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { BookOpenText, ChevronRight, FileText, LoaderCircle, Search, SearchX, StickyNote, X } from 'lucide-react';
-import { SanitizedText } from '@/components/RichText';
+import { BookText, SanitizedText } from '@/components/RichText';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -134,7 +134,7 @@ function StudyRow({ entry }: { entry: StudyEntry }) {
       {content.note && (
         <p className="mb-2 flex gap-2 rounded-lg bg-warning-soft/60 px-3 py-2 text-[13.5px] whitespace-pre-line text-fg">
           <StickyNote className="mt-0.5 size-3.5 shrink-0 text-warning-soft-fg" />
-          <span className="min-w-0">{content.note}</span>
+          <span className="min-w-0"><BookText text={content.note} /></span>
         </p>
       )}
       {content.sections.map((s, i) => (

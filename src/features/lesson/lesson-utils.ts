@@ -1,4 +1,5 @@
 // Shape of readActivity() output + helpers for the lesson page.
+import { bookRoute } from '@/lib/ibog/links';
 import { appRoute } from '@/lib/lectio/paths';
 
 export interface ActivityLesson {
@@ -82,7 +83,9 @@ export function asAttachment(node: Element): Attachment | null {
   if (!/^https?:/.test(href)) return null;
   let ext = '';
   try {
-    ext = new URL(href).pathname.match(FILE_EXT)?.[1]?.toLowerCase() ?? '';
+    const url = new URL(href);
+    if (bookRoute(url)) return null; // Keep a standalone reading link in the lesson text.
+    ext = url.pathname.match(FILE_EXT)?.[1]?.toLowerCase() ?? '';
   } catch {
     /* ignore */
   }

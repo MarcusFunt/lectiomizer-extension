@@ -1,5 +1,5 @@
 import { activeSubjectName } from '@/lib/subjects';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { BookOpen, ChevronRight, Clock, ExternalLink, Eye, EyeOff, ListChecks, MapPin, Plus, StickyNote, UserRound, X } from 'lucide-react';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { RichText } from '@/components/RichText';
+import { BookText, RichText } from '@/components/RichText';
 import { useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
 import { PATHS, pageUrl } from '@/lib/lectio/paths';
 import { readHomework } from '@/lib/lectio/readers/homework.js';
@@ -154,27 +154,34 @@ function TodoRow({ todo, todos }: { todo: Todo; todos: Todos }) {
   );
 }
 
-/** An element's text with a space where each block (paragraph, heading, list item …) ends; textContent runs them together. */
-function spacedText(node: Element): string {
-  const copy = node.cloneNode(true) as Element;
-  for (const el of copy.querySelectorAll('p, div, li, h1, h2, h3, h4, h5, h6, br, td, th, tr, blockquote')) el.after(' ');
-  return copy.textContent || '';
+/** Keep book links when collapsing the lesson into a two-line phone preview. */
+function previewText(node: Element): ReactNode {
+  return Array.from(node.childNodes, (child, i) => {
+    if (child.nodeType === 3) return <BookText key={i} text={child.textContent || ''} />;
+    if (child.nodeType !== 1) return null;
+    const el = child as Element;
+    if (el.matches('script, style')) return null;
+    if (el.matches('a')) return <BookText key={i} text={el.textContent || ''} href={(el as HTMLAnchorElement).href} />;
+    const space = el.matches('p, div, li, h1, h2, h3, h4, h5, h6, br, td, th, tr, blockquote');
+    return <Fragment key={i}>{previewText(el)}{space && ' '}</Fragment>;
+  });
 }
 
-/** The homework's text as one plain line:the lesson's own page when it has loaded, else the overview's headings. */
 function useHomeworkPreview(row: HomeworkRow, absid: string | null, load: boolean) {
   const query = useLectioPage(load && absid ? activityPath(absid) : null, readActivity);
   const activity = (query.data as Loaded<ActivityData> | undefined)?.data;
   const blocks = activity?.sections.filter((s) => /lekti/i.test(s.title)).flatMap((s) => s.items) ?? [];
   const plain = (text: string | null | undefined) => (text || '').replace(/\s+/g, ' ').trim();
-  const text = blocks.length ? plain(blocks.map((b) => spacedText(b.node)).join(' ')) : plain(row.items.map((i) => i.title).join(' · '));
+  const text = blocks.length
+    ? blocks.map((b) => <Fragment key={b.id}>{previewText(b.node)} </Fragment>)
+    : row.items.map((item, i) => <Fragment key={i}>{i > 0 && ' · '}<BookText text={item.title} href={item.href} /></Fragment>);
   const note = plain(activity?.note || row.note || detailSections(row.details).note);
-  return { text, note };
+  return { text: text.length ? text : null, note };
 }
 
 /**
  * The phone's Lektier: the module and a couple of lines of what is for it.
- * The whole card opens the module, where the full text is.
+ * The title's link covers the card, with the book links on top of it.
  */
 function CompactLessonCard({ row, done, onToggle }: { row: HomeworkRow; done: boolean; onToggle?: () => void }) {
   const { lesson, start, end } = row;
@@ -189,24 +196,24 @@ function CompactLessonCard({ row, done, onToggle }: { row: HomeworkRow; done: bo
       <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: color.bar }} />
       <div className="flex items-start gap-3 py-3 pr-2 pl-4">
         {onToggle && <CheckButton checked={done} onChange={onToggle} label={`Lektier til ${title}`} className="mt-0.5" />}
-        <SmartLink href={lesson.href} className="flex min-w-0 flex-1 items-start gap-2 active:opacity-70">
+        <div className="relative flex min-w-0 flex-1 items-start gap-2 active:opacity-70">
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
-              <span className={cn('min-w-0 truncate text-[15px] font-semibold tracking-[-0.01em] text-fg', (cancelled || done) && 'line-through')}>{title}</span>
+              <SmartLink href={lesson.href} className={cn('min-w-0 truncate text-[15px] font-semibold tracking-[-0.01em] text-fg after:absolute after:inset-0', (cancelled || done) && 'line-through')}>{title}</SmartLink>
               {cancelled && <Badge tone="danger">Aflyst</Badge>}
               {lesson.status === 'changed' && <Badge tone="warning">Ændret</Badge>}
             </span>
             {(hold || meta) && <span className="mt-0.5 block truncate text-[12.5px] text-fg-muted tabular-nums">{[hold, meta].filter(Boolean).join(' · ')}</span>}
-            {!done && preview.text && <span className="mt-1.5 line-clamp-2 text-[13.5px] leading-snug text-fg">{preview.text}</span>}
+            {!done && preview.text && <span className="mt-1.5 line-clamp-2 text-[13.5px] leading-snug text-fg [&_a]:relative">{preview.text}</span>}
             {!done && preview.note && (
               <span className="mt-1.5 flex gap-1.5 text-[13px] text-fg-muted">
                 <StickyNote className="mt-0.5 size-3.5 shrink-0 text-warning-soft-fg" />
-                <span className="line-clamp-1">{preview.note}</span>
+                <span className="line-clamp-1 [&_a]:relative"><BookText text={preview.note} /></span>
               </span>
             )}
           </span>
           <ChevronRight className="size-4 shrink-0 self-center text-fg-subtle" />
-        </SmartLink>
+        </div>
       </div>
     </Card>
   );
@@ -293,7 +300,7 @@ function HomeworkBody({ row, absid }: { row: HomeworkRow; absid: string | null }
         <ul className="space-y-1.5" aria-busy={query.isFetching}>
           {row.items.map((item, i) => (
             <li key={item.href + i} className="flex gap-2 text-[14.5px] text-fg">
-              <BookOpen className="mt-[3px] size-4 shrink-0 text-accent" /> <span className="min-w-0 break-words">{item.title}</span>
+              <BookOpen className="mt-[3px] size-4 shrink-0 text-accent" /> <span className="min-w-0 break-words"><BookText text={item.title} href={item.href} /></span>
             </li>
           ))}
         </ul>
@@ -301,7 +308,7 @@ function HomeworkBody({ row, absid }: { row: HomeworkRow; absid: string | null }
       {note && (
         <aside className={cn('flex gap-2.5 rounded-lg bg-warning-soft/60 px-3 py-2', (blocks.length > 0 || row.items.length > 0) && 'mt-3')}>
           <StickyNote className="mt-0.5 size-4 shrink-0 text-warning-soft-fg" />
-          <p className="min-w-0 text-[13.5px] whitespace-pre-line text-fg">{note}</p>
+          <p className="min-w-0 text-[13.5px] whitespace-pre-line text-fg"><BookText text={note} /></p>
         </aside>
       )}
       <StudienetRelated variant="inline" topics={[row.lesson.title, ...(activity?.phases.map((p) => p.label) ?? [])]} subjects={row.lesson.holds} className="mt-3" />

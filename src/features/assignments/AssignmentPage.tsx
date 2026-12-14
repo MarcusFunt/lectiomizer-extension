@@ -8,7 +8,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { RichText } from '@/components/RichText';
+import { BookText, RichText } from '@/components/RichText';
 import { embedFor } from '@/components/embeds';
 import { EmbedView } from '@/components/LinkEmbeds';
 import { useAccount, useLectioAction, useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
@@ -109,11 +109,11 @@ function AssignmentDetail({ id, loaded, lectioUrl }: { id: string; loaded: Loade
                 {description && description.links.length > 0 && (
                   <DescriptionFiles links={description.links} />
                 )}
-                {description && !description.links.length && description.text && <p className="text-[14px] leading-relaxed whitespace-pre-line text-fg">{description.text}</p>}
+                {description && !description.links.length && description.text && <p className="text-[14px] leading-relaxed whitespace-pre-line text-fg"><BookText text={description.text} /></p>}
                 {note && (
                   <div className="rounded-lg bg-surface-2 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-fg">
                     <span className="mb-0.5 block text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase">Note fra læreren</span>
-                    {note}
+                    <BookText text={note} />
                   </div>
                 )}
               </CardBody>

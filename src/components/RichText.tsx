@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { bookRoute, bookTextParts } from '@/lib/ibog/links';
 import { appRoute } from '@/lib/lectio/paths';
 import { embedsIn } from './embeds';
 import { LinkEmbeds } from './LinkEmbeds';
@@ -33,10 +34,24 @@ export function sanitize(node: Element | null | undefined): string {
   // an inert template until Lectio images have been deferred for display.
   const doc = document.createElement('template').content.ownerDocument;
   const out = doc.createElement('div');
-  const copy = (src: Node, dst: Node) => {
+  const copy = (src: Node, dst: Element) => {
     for (const child of Array.from(src.childNodes)) {
-      if (child.nodeType === 3) dst.appendChild(doc.createTextNode(child.textContent || ''));
-      else if (child.nodeType === 1) {
+      if (child.nodeType === 3) {
+        const text = child.textContent || '';
+        if (!/https?:\/\//i.test(text) || dst.closest('a, code, pre')) {
+          dst.append(text);
+          continue;
+        }
+        for (const part of bookTextParts(text)) {
+          if (typeof part === 'string') dst.append(part);
+          else {
+            const link = doc.createElement('a');
+            link.setAttribute('href', `#${part.route}`);
+            link.textContent = part.label;
+            dst.append(link);
+          }
+        }
+      } else if (child.nodeType === 1) {
         const el = child as Element;
         if (!ALLOWED.has(el.tagName)) {
           if (!/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|INPUT|SELECT|BUTTON|TEXTAREA|FORM)$/.test(el.tagName)) copy(el, dst);
@@ -62,13 +77,22 @@ export function sanitize(node: Element | null | undefined): string {
         const style = safeStyle(el.getAttribute('style'));
         if (style) next.setAttribute('style', style);
         if (el.tagName === 'TD' || el.tagName === 'TH') for (const a of ['colspan', 'rowspan']) if (el.hasAttribute(a)) next.setAttribute(a, el.getAttribute(a)!);
-        copy(el, next);
         dst.appendChild(next);
+        copy(el, next);
       }
     }
   };
   copy(node, out);
   return out.innerHTML;
+}
+
+/** Plain lesson notes and headings can contain the same links as rich text. */
+export function BookText({ text, href }: { text: string; href?: string }) {
+  const route = href && bookRoute(href);
+  const parts = route ? [{ label: text, route }] : bookTextParts(text);
+  return parts.map((part, i) => typeof part === 'string' ? part : (
+    <a key={i} className="break-all text-accent-soft-fg underline decoration-accent/40 underline-offset-2 hover:decoration-accent" href={`#${part.route}`}>{part.label}</a>
+  ));
 }
 
 /** Only for markup returned by sanitize(), including stored study blocks. */

@@ -1,4 +1,5 @@
 import { AlertCircle, CheckCircle2, Clock, FileArchive, FileImage, FileSpreadsheet, FileText, FileType2, Hourglass, Presentation } from 'lucide-react';
+import { bookRoute } from '@/lib/ibog/links';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { cn } from '@/lib/cn';
 import { subjectColor } from '@/lib/subjects';
@@ -46,14 +47,15 @@ function FileIcon({ ext, className }: { ext: string; className?: string }) {
   return <Icon className={className} />;
 }
 
-/** A Lectio document link as a compact file tile. Always opens in a new tab. */
+/** A document or reading link as a compact file tile. */
 export function FileLink({ label, href, compact }: { label: string; href: string; compact?: boolean }) {
   const { name, meta, ext } = documentLabel(label);
+  const route = bookRoute(href);
   return (
     <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
+      href={route ? `#${route}` : href}
+      target={route ? undefined : '_blank'}
+      rel={route ? undefined : 'noreferrer'}
       title={`Åbn ${name}`}
       className={cn(
         'group flex min-w-0 items-center gap-3 rounded-lg border border-border bg-surface transition-colors hover:border-border-strong hover:bg-surface-2',

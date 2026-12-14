@@ -4,6 +4,7 @@
 // book kept inside the reader and formulas (SVG images) kept in line.
 
 import type { RawElement, RawPage } from './client';
+import { bookRoute, pageIdOf } from './links';
 import { videoFor, type BookVideo } from './video';
 
 export type Tone = 'assignment' | 'example' | 'rule' | 'definition' | 'facts' | 'overview' | 'source' | 'box';
@@ -68,16 +69,11 @@ const ALLOWED = new Set([
 ]);
 const DROP = /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|INPUT|SELECT|BUTTON|TEXTAREA|FORM|NOSCRIPT|TEMPLATE|SVG|VIDEO|AUDIO|LINK|META)$/;
 
-/** The reader's address for a page of a book. */
-export const readerHref = (host: string, id: number, cid?: number | null) => `#/books/read/${host}?page=${id}${cid ? `&c=${cid}` : ''}`;
-
 /** The page id when `href` points at a page of the same book, else null. */
 export function bookPageId(href: string, host: string): number | null {
   try {
     const url = new URL(href, `https://${host}/`);
-    if (url.hostname.toLowerCase() !== host || (url.pathname !== '/' && url.pathname !== '/index.php')) return null;
-    const id = Number(url.searchParams.get('id'));
-    return Number.isInteger(id) && id > 0 ? id : null;
+    return url.hostname === host ? pageIdOf(url) : null;
   } catch {
     return null;
   }
@@ -128,12 +124,11 @@ export function sanitizeBookHtml(html: string, host: string): string {
       if (cls) next.setAttribute('class', cls);
       if (el.tagName === 'A') {
         const href = el.getAttribute('href') || '';
-        const page = bookPageId(href, host);
-        if (page) next.setAttribute('href', readerHref(host, page, Number(/#c(\d+)$/.exec(href)?.[1]) || null));
-        else if (!href.startsWith('#')) {
-          const abs = absolute(href, host);
-          if (abs) {
-            next.setAttribute('href', abs);
+        const abs = absolute(href, host);
+        if (abs && !href.startsWith('#')) {
+          const route = bookRoute(abs, host);
+          next.setAttribute('href', route ? `#${route}` : abs);
+          if (!route) {
             next.setAttribute('target', '_blank');
             next.setAttribute('rel', 'noreferrer');
           }

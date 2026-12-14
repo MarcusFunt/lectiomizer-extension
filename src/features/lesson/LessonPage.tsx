@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { RichText } from '@/components/RichText';
+import { BookText, RichText } from '@/components/RichText';
 import { embedFor, type Embed } from '@/components/embeds';
 import { EmbedView } from '@/components/LinkEmbeds';
 import { absidOf, activityPath, asAttachment, hasFeedbackTab, isActionable, type ActivityData, type ActivityItem, type Attachment, type NavLinkData } from './lesson-utils';
@@ -180,7 +180,7 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
           <StickyNote className="mt-0.5 size-4 shrink-0 text-warning-soft-fg" />
           <div className="min-w-0">
             <p className="text-[12.5px] font-semibold text-warning-soft-fg">Note til lektionen</p>
-            <p className="mt-0.5 text-[14px] whitespace-pre-line text-fg">{data.note}</p>
+            <p className="mt-0.5 text-[14px] whitespace-pre-line text-fg"><BookText text={data.note} /></p>
           </div>
         </aside>
       )}
