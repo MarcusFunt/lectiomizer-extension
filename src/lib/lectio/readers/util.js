@@ -13,6 +13,19 @@ export function nativeCells(row) {
   return cells.some(cell => cell.classList.contains('OnlyDesktop')) ? cells.filter(cell => !cell.classList.contains('OnlyMobile')) : cells;
 }
 
+/**
+ * Lectio's document chooser for hand-ins and message attachments. There is no <input type=file>: the
+ * browser uploads to dokumentupload.aspx first, writes the returned id as JSON
+ * into the hidden `…$selectedDocumentId` field and posts back with the control's
+ * UniqueID as event target and "documentId" as argument.
+ */
+export function readDocumentChooser(scope) {
+  const field = scope?.querySelector('input[name$="$selectedDocumentId"], input[id$="_AttachmentDocChooser_selectedDocumentId"]');
+  // Some message rows only supply the ASP.NET client id.
+  const name = field?.getAttribute('name') || field?.id.replaceAll('_', '$');
+  return name ? { field: name, target: name.replace(/\$selectedDocumentId$/, ''), argument: 'documentId' } : null;
+}
+
 export function headerRow(table) {
   return Array.from(table.rows).find(row => row.cells.length && Array.from(row.cells).every(cell => cell.tagName === 'TH')) || null;
 }

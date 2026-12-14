@@ -4,7 +4,7 @@
 // Editing the thread itself and writing a new thread stay on Lectio's own page.
 import { text } from '../page-data.js';
 import { fullPhoto, schoolBase } from '../lectio.js';
-import { ReaderError, iconLabel } from './util.js';
+import { ReaderError, iconLabel, readDocumentChooser } from './util.js';
 
 // "Jonathan Hansen(k) (1x 17)" → "Jonathan Hansen", "Lene Madsen (lm)" → "Lene Madsen"
 export function personName(value = '') {
@@ -138,6 +138,7 @@ export function readEditForm(row) {
 // AttachmentsGV table, each with a link to the file and one that removes it.
 function readFiles(root) {
   return Array.from(root.querySelectorAll('table[id*="AttachmentsGV"] tr')).flatMap(row => {
+    if (row.querySelector('.noRecord')) return [];
     const links = Array.from(row.querySelectorAll('a'));
     const remove = links.find(a => /AttachmentsGV/.test(a.getAttribute('onclick') || a.getAttribute('href') || '')) || null;
     const link = links.find(a => a !== remove && !/^(#|javascript:)/i.test(a.getAttribute('href') || ''));
@@ -156,7 +157,7 @@ export function readReply(row) {
     body, send,
     title: row.querySelector('input[id*="EditModeHeaderTitleTB"]'),
     cancel: row.querySelector('a[id$="BackMessageBtn"]'),
-    attach: row.querySelector('a[id$="choosedocBtn"]'),
+    chooser: row.querySelector('a[id$="choosedocBtn"]') ? readDocumentChooser(row) : null,
     files: readFiles(row),
   };
 }

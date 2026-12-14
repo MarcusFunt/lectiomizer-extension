@@ -7,7 +7,6 @@ import {
   FileText,
   Flag,
   MoreHorizontal,
-  Paperclip,
   Pencil,
   Pin,
   PinOff,
@@ -28,12 +27,13 @@ import { ErrorState } from '@/components/ui/states';
 import { RichText } from '@/components/RichText';
 import { cn } from '@/lib/cn';
 import { fmtLongDate, fmtTime } from '@/lib/format';
-import { fieldName, keyOf, read, useLectioChain, useThread } from './data';
+import { fieldName, keyOf, read, useSendMessage, useThread } from './data';
 import { groupThread, hasPhoto, listNames, ownTitle, timeOf, withSignature } from './model';
 import { useSettings } from '@/lib/settings';
 import { useDraft } from './drafts';
 import { PINS, canPin, insertTemplate, replyDraftId, togglePin } from './local';
 import { useStudentStore } from './store';
+import { AttachButton, MessageFiles, useMessageFiles } from './MessageFiles';
 import { TemplateMenu } from './Templates';
 import { FormatBar, useFormatting } from './Format';
 import { bbcodeToHtml } from './bbcode';
@@ -328,7 +328,7 @@ function ThreadView({
   onWrite: (to: string) => void;
 }) {
   const action = useLectioAction(loaded, read);
-  const chain = useLectioChain(loaded);
+  const sendAction = useSendMessage(loaded);
   const { settings } = useSettings();
   const log = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -336,6 +336,7 @@ function ThreadView({
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState<string | null>(null);
   const [sendError, setSendError] = useState('');
+  const selection = useMessageFiles(() => setSendError(''));
   const [peopleOpen, setPeopleOpen] = useState(false);
   useAutoGrow(field, draft);
 
@@ -454,34 +455,18 @@ function ThreadView({
   const send = () => {
     const text = draft.trim();
     if (!text || sending || !canReply) return;
-    const before = thread.messages.length;
     setSendError('');
     setSending(text);
     pinned.current = true;
-    // Lectio's reply row may first need "Besvar"; then fill it and press Send.
-    const steps: Parameters<typeof chain.mutate>[0] = [];
-    if (!thread.reply) steps.push((page) => ({ element: page.data.thread?.actions.reply }));
-    steps.push((page) => {
-      const reply = page.data.thread?.reply;
-      if (!reply) throw new Error('Lectio åbnede ikke svarfeltet.');
-      const fields: Record<string, string> = { [fieldName(reply.body)]: withSignature(draft, settings.messageSignature) };
-      if (reply.title && !reply.title.value.trim() && fieldName(reply.title)) fields[fieldName(reply.title)] = `Re: ${thread.subject}`;
-      return { element: reply.send, fields };
-    });
     // mutateAsync: the draft is dropped even if the thread was left while sending.
     const discard = drafts.discard;
-    chain.mutateAsync(steps).then(
-      (next) => {
+    sendAction.mutateAsync({ body: withSignature(draft, settings.messageSignature), files: selection.files }).then(
+      () => {
         setSending(null);
-        const after = next.data.thread?.messages.length ?? 0;
-        const echoed = next.data.thread?.reply?.body.value?.trim();
-        if (after > before || (next.data.thread && !echoed)) {
-          discard();
-          setDraft('');
-          if (!touchScreen()) requestAnimationFrame(() => field.current?.focus());
-        } else {
-          setSendError('Lectio bekræftede ikke beskeden. Tjek tråden i Lectio, før du prøver igen.');
-        }
+        discard();
+        setDraft('');
+        selection.clear();
+        if (!touchScreen()) requestAnimationFrame(() => field.current?.focus());
       },
       (error) => {
         setSending(null);
@@ -712,17 +697,10 @@ function ThreadView({
           {canReply ? (
             <>
               {sendError && <InlineError className="mb-2">{sendError}</InlineError>}
-              {thread.reply?.files.length ? (
-                <div className="mb-2 flex flex-wrap gap-1.5">
-                  {thread.reply.files.map((f, i) => (
-                    <span key={i} className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-[12.5px] text-fg">
-                      <Paperclip className="size-3.5 text-fg-subtle" /> {f.name}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
+              <MessageFiles selection={selection} attached={thread.reply?.files} disabled={!!sending} />
               {(formatting || fmt.linkOpen) && <FormatBar fmt={fmt} disabled={!!sending} className="mb-1.5" />}
-              <div className="flex items-end gap-2 rounded-2xl border border-border bg-surface py-1.5 pr-1.5 pl-3.5 shadow-card transition-colors focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15">
+              <div className="flex items-end gap-1 rounded-2xl border border-border bg-surface p-1.5 shadow-card transition-colors focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15">
+                {(!thread.reply || thread.reply.chooser) && <AttachButton compact onPick={selection.add} disabled={!!sending} />}
                 <textarea
                   ref={field}
                   rows={1}
@@ -742,7 +720,7 @@ function ThreadView({
                       send();
                     }
                   }}
-                  className="max-h-[180px] min-h-[24px] flex-1 resize-none self-center bg-transparent py-1 text-[14px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle disabled:opacity-60 mobile:text-base"
+                  className="max-h-[180px] min-h-[24px] min-w-0 flex-1 resize-none self-center bg-transparent py-1 text-[14px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle disabled:opacity-60 mobile:text-base"
                 />
                 <Button
                   variant="ghost"

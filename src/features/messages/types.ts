@@ -99,7 +99,7 @@ export interface ReplyForm {
   send: Element;
   title: HTMLInputElement | null;
   cancel: Element | null;
-  attach: Element | null;
+  chooser: { field: string; target: string; argument: string } | null;
   files: DraftFile[];
 }
 
@@ -142,7 +142,7 @@ export interface Compose {
   body: HTMLTextAreaElement;
   send: Element;
   cancel: Element | null;
-  attach: Element | null;
+  chooser: ReplyForm['chooser'];
   files: DraftFile[];
   noReply: { input: HTMLInputElement; label: string } | null;
   errors: string[];

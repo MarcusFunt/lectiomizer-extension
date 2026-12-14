@@ -58,7 +58,7 @@ export function readCompose(doc, panel) {
     recipients,
     search: { input, id, add },
     sources: readSources(doc),
-    subject: form.title, body: form.body, send: form.send, cancel: form.cancel, attach: form.attach, files: form.files,
+    subject: form.title, body: form.body, send: form.send, cancel: form.cancel, chooser: form.chooser, files: form.files,
     noReply: noReply && {
       input: noReply,
       label: text(noReply.id && panel.querySelector(`label[for="${noReply.id}"]`)) || noReply.closest('[title]')?.getAttribute('title') || 'Skal ikke kunne besvares',
