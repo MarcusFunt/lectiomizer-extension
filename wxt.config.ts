@@ -4,16 +4,15 @@ import { VOTES_ORIGINS } from './src/lib/votes-host';
 import { IBOG_ORIGINS } from './src/lib/ibog/origins';
 import { STUDIENET_ORIGINS } from './src/lib/studienet-origins';
 
-// https://*/* is the Assistent with an own API key: only the provider the
-// student types in is asked for (src/lib/agent/completions.ts). Plain http
-// only for a model server on this computer (Ollama, LM Studio).
-const OPTIONAL_HOSTS = ['https://auth.openai.com/*', 'https://api.openai.com/*', 'http://127.0.0.1/*', 'http://localhost/*', 'https://*/*', ...VOTES_ORIGINS, ...IBOG_ORIGINS, ...STUDIENET_ORIGINS];
+// Personal builds do not reserve arbitrary external provider origins.
+// Custom external HTTPS providers must be separately reviewed and declared.
+const OPTIONAL_HOSTS = ['https://auth.openai.com/*', 'https://api.openai.com/*', 'http://127.0.0.1/*', 'http://localhost/*', ...VOTES_ORIGINS, ...IBOG_ORIGINS, ...STUDIENET_ORIGINS];
 
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react'],
   // The sources zip for Mozilla's review: never captured Lectio pages (personal data) or scratch files.
-  zip: { excludeSources: ['fixtures/**', 'scripts/tmp-*', '.idea/**', '.claude/**', '.impeccable/**', '.env*', 'server/**', 'safari/**', 'ios/**', 'android/**', 'dist-mobile/**'] },
+  zip: { excludeSources: ['fixtures/**', 'fixtures-demo/**', 'fixtures-test/**', 'scripts/tmp-*', '.idea/**', '.claude/**', '.impeccable/**', '.env*', 'server/**', 'safari/**', 'ios/**', 'android/**', 'dist-mobile/**'] },
   vite: () => ({ plugins: [tailwindcss()] }),
   hooks: {
     // The toolbar popup (entrypoints/popup) is attached at runtime by the background
@@ -24,7 +23,8 @@ export default defineConfig({
     },
   },
   manifest: ({ browser, manifestVersion }) => ({
-    name: 'Lectiomizer',
+    name: 'Lectiomizer Personal',
+    incognito: browser === 'firefox' ? 'not_allowed' : 'split',
     description: 'Et nyt, hurtigt Lectio – dit skema, opgaver, beskeder og karakterer samlet ét sted.',
     // declarativeNetRequestWithHostAccess: "Åbn Lectiomizer i stedet for Lectio" (src/lib/takeover.ts).
     // No install warning; it only acts on hosts we already have (lectio.dk).
@@ -50,10 +50,9 @@ export default defineConfig({
       ? {
           browser_specific_settings: {
             gecko: {
-              id: 'lectiomizer@local.extension',
+              id: 'lectiomizer-personal@marcusfunt.local',
               strict_min_version: '142.0',
-              // Copies installed from a GitHub release update themselves (see scripts/release.mjs).
-              update_url: 'https://github.com/Turtlezztz/lectiomizer-extension/releases/latest/download/updates.json',
+
               // websiteContent (the schedule, sent to Google Calendar) is asked for at install:
               // the runtime prompt for it failed in Firefox. The Assistent's (personalCommunications)
               // and teacher ratings' (personallyIdentifyingInfo: the elev-id) are asked on use.

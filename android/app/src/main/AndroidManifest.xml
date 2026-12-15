@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Backups keep the student's settings but never the Lectio session: see the two rule files.
+    <!-- Private app state is excluded from backup; explicit rules cover device transfer.
          enableOnBackInvokedCallback: the system's back animation (predictive back) shows where a swipe
          leads; NativeChromePlugin only takes the gesture while the web app has somewhere to go back to. -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:networkSecurityConfig="@xml/personal_network_security"
+        android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"

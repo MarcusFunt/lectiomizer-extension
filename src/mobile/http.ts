@@ -141,6 +141,7 @@ export async function nativeFetch(input: string | URL, init: RequestInit = {}, o
 
   const headers = new Headers(init.headers);
   const body = await encodeBody(init.body, headers.get('content-type'));
+  if (signal?.aborted) throw aborted(signal);
   if (body.contentType) headers.set('content-type', body.contentType);
   if (!headers.has('accept')) headers.set('accept', '*/*');
   // The same browser the student logged in with (the in-app browser), not "CFNetwork" or "Dalvik".
@@ -222,9 +223,8 @@ export const lectioNativeFetch: typeof fetch = async (input, init) => {
  *  * lectio.dk: always through the session gate (`lectio`), whoever asks.
  *  * A streamed answer (the assistant: `Accept: text/event-stream`): the web view's fetch,
  *    because the native client only hands over an answer when it is complete. OpenAI
- *    and most providers allow that with CORS. Where one doesn't, the preflight fails
- *    before anything is sent, and the request goes natively instead: the answer then
- *    arrives in one piece rather than word by word.
+ *    and most providers allow that with CORS. Only GET/HEAD can fall back after failure:
+ *    an ambiguous POST error does not prove that the server never received it.
  *  * Everything else: native HTTP, which has no CORS.
  */
 export function createAppFetch({
@@ -261,7 +261,8 @@ export function createAppFetch({
         return response;
       } catch (error) {
         // Streaming works there, so this is the network: let the caller retry as usual.
-        if (known === true || init.signal?.aborted) throw error;
+        const method = (init.method || 'GET').toUpperCase();
+        if (known === true || init.signal?.aborted || (method !== 'GET' && method !== 'HEAD')) throw error;
       }
     }
     // A long answer can be quiet for minutes while the model thinks.

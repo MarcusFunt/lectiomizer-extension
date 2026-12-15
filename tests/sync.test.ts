@@ -54,12 +54,12 @@ describe('google calendar plan', () => {
 
 describe('readLectio over fixtures', () => {
   it('reads context, weeks and feeds', async () => {
-    const index: Record<string, string> = JSON.parse(readFileSync('fixtures/index.json', 'utf8'));
+    const index: Record<string, string> = JSON.parse(readFileSync('fixtures-test/index.json', 'utf8'));
     setTransport({
       async request(url) {
         const path = new URL(url).pathname.toLowerCase();
         const key = Object.keys(index).find((k) => k.split('?')[0] === path);
-        return key ? { url, status: 200, html: readFileSync('fixtures/' + index[key], 'utf8') } : { url, status: 404, html: '' };
+        return key ? { url, status: 200, html: readFileSync('fixtures-test/' + index[key], 'utf8') } : { url, status: 404, html: '' };
       },
     });
     const result = await readLectio({ schoolId: '123', weekCount: 2, now: new Date('2026-10-05T07:00:00').getTime() });

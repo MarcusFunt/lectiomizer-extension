@@ -3,15 +3,13 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // The phone app (iOS + Android): the same React app as the extension, built by
 // vite.mobile.config.ts into dist-mobile and wrapped by the native projects in ios/ and android/.
 //
-// CAP_SERVER_URL=http://localhost:5198 npx cap sync  → the native shell loads `npm run dev:mobile`
-// instead of the bundled build (live reload, captured Lectio pages from ./fixtures).
-const devUrl = process.env.CAP_SERVER_URL;
+// The personal native build is bundled-only. Run the synthetic web preview separately.
+if (process.env.CAP_SERVER_URL) throw new Error('Personal builds cannot load a remote or development server. Unset CAP_SERVER_URL.');
 
 const config: CapacitorConfig = {
-  appId: 'dk.lectiomizer.app',
-  appName: 'Lectiomizer',
+  appId: 'dk.lectiomizer.personal',
+  appName: 'Lectiomizer Personal',
   webDir: 'dist-mobile',
-  ...(devUrl ? { server: { url: devUrl, cleartext: true } } : {}),
   plugins: {
     // Lectio is only checked while the app is open (src/mobile/service.ts), so what a check
     // finds must be shown then too. iOS keeps a notification quiet in the app it belongs to

@@ -1,15 +1,22 @@
 // Reads OpgaverElev.aspx: the assignment list and its two native filters.
 import { text } from '../page-data.js';
-import { ReaderError, noRecordText, parseLectioDate, readRows } from './util.js';
+import { parseAssignmentDeadline } from './deadline.js';
+import { ReaderError, noRecordText, readRows } from './util.js';
+
+/** @returns {'missing'|'waiting'|'delivered'|'other'} */
+export function assignmentStatusText(value) {
+  const status = String(value || '').trim().toLowerCase();
+  if (/\bikke\s+afleveret\b|\bmangler\b|\bude\-?blevet\b/.test(status)) return 'missing';
+  if (/^afleveret\b/.test(status)) return 'delivered';
+  if (/\b(?:afventer|venter)\b/.test(status)) return 'waiting';
+  return 'other';
+}
 
 export function statusKind(cell) {
-  if (cell?.querySelector('.exercisemissing')) return 'missing';
+  const fromText = assignmentStatusText(text(cell));
+  if (cell?.querySelector('.exercisemissing') || fromText === 'missing') return 'missing';
   if (cell?.querySelector('.exercisewait')) return 'waiting';
-  const value = text(cell).toLowerCase();
-  if (/afleveret/.test(value)) return 'delivered';
-  if (/mangler/.test(value)) return 'missing';
-  if (/venter/.test(value)) return 'waiting';
-  return 'other';
+  return fromText;
 }
 
 // Lectio writes the assignment absence as "100 %", "0%" or leaves it empty.
@@ -34,7 +41,7 @@ export function readAssignments(doc) {
       return {
         title: value(cells, 'Opgavetitel'), href: link ? link.href : null,
         hold: value(cells, 'Hold'), week: value(cells, 'Uge'),
-        deadlineText: value(cells, 'Frist'), deadline: parseLectioDate(deadline),
+        deadlineText: value(cells, 'Frist'), deadline: parseAssignmentDeadline(deadline),
         studentTime: value(cells, 'Elevtid'),
         status: value(cells, 'Status'), statusKind: statusKind(cells.Status),
         absence: value(cells, 'Fravær'), absencePercent: absencePercent(value(cells, 'Fravær')), awaiting: value(cells, 'Afventer'),

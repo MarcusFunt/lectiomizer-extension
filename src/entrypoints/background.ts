@@ -147,6 +147,16 @@ function syncTakeoverRule() {
 }
 
 export default defineBackground(() => {
+  // Chrome's split incognito isolates Lectio cookies, but extension settings are shared.
+  // Never run the normal background here, even if the personal profile has sync enabled.
+  if (browser.extension.inIncognitoContext) {
+    browser.action?.onClicked.addListener((tab) => {
+      if (tab.incognito && tab.windowId != null) {
+        void browser.tabs.create({ windowId: tab.windowId, url: browser.runtime.getURL('/guest.html') }).catch(() => {});
+      }
+    });
+    return;
+  }
   browser.action?.onClicked.addListener(() => {
     openApp('', { check: true });
   });

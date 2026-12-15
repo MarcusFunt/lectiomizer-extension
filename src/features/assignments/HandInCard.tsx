@@ -1,16 +1,15 @@
-import { useId, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { CheckCircle2, CloudUpload, FileText, LoaderCircle, Lock, Paperclip, Send, X } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
-import { uploadDocument } from '@/lib/lectio/client';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Loaded } from '@/lib/lectio/query';
 import { cn } from '@/lib/cn';
 import { isMobile } from '@/lib/platform';
 import { formatBytes, type AssignmentData } from './model';
 import { InlineError } from './parts';
-
-type Mutate = (input: { element?: Element | null; target?: string; argument?: string; fields?: Record<string, string> }) => Promise<unknown>;
+import { submissionNeedsReview, submissionProblem, submitAssignmentFile, type SubmissionResult } from './submission';
 
 export function HandInClosed() {
   return (
@@ -23,34 +22,32 @@ export function HandInClosed() {
   );
 }
 
-/**
- * Comment + document hand-in. Comments post Lectio's "Send kun kommentar".
- * Documents go through Lectio's document chooser: upload to dokumentupload.aspx,
- * then post the returned id back as "Vælg dokument og send" does (the comment rides along).
- */
-export function HandInCard({ loaded, mutate, pending, error, busy, lectioUrl }: { loaded: Loaded<AssignmentData>; mutate: Mutate; pending: boolean; error: unknown; busy: boolean; lectioUrl: string }) {
+/** File hand-in: preparing an upload and obtaining a receipt are separate steps. */
+export function HandInCard({ loaded, school, busy, lectioUrl }: { loaded: Loaded<AssignmentData>; school: string; busy: boolean; lectioUrl: string }) {
   const handIn = loaded.data.handIn!;
   const [comment, setComment] = useState(handIn.comment?.value?.trim() ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [sent, setSent] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<Extract<SubmissionResult, { status: 'confirmed' }>['receipt'] | null>(null);
+  const [unknown, setUnknown] = useState(() => submissionNeedsReview(loaded.url));
+  const client = useQueryClient();
+  const attempt = useRef<AbortController | null>(null);
+  useEffect(() => () => attempt.current?.abort(), []);
   const [uploading, setUploading] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const commentId = useId();
 
-  const canComment = !!handIn.send && !!handIn.comment;
-  const canUpload = !!handIn.chooser;
+  const canUpload = !!handIn.chooser && !loaded.data.group && !loaded.offline;
   const working = busy || uploading;
-  const showPending = pending || uploading;
-  const ready = file ? canUpload : canComment && comment.trim().length > 0;
+  const ready = canUpload && !!file && !unknown;
 
   const pick = (files: FileList | null | undefined) => {
     const next = files?.[0];
     if (!next) return;
     setFile(next);
     setLocalError(null);
-    setSent(null);
+    setReceipt(null);
   };
 
   const onDrop = (e: DragEvent) => {
@@ -60,43 +57,46 @@ export function HandInCard({ loaded, mutate, pending, error, busy, lectioUrl }: 
   };
 
   const submit = async () => {
+    if (!ready || !file || working || attempt.current) return;
+    const owner = client.getQueryState<string>(['session', school]);
+    if (owner?.status !== 'success' || owner.fetchStatus !== 'idle' || !owner.data) {
+      setLocalError('Elevkontoen er ikke bekræftet. Åbn opgaven i Lectio.');
+      return;
+    }
+    const controller = new AbortController();
+    attempt.current = controller;
+    setUploading(true);
     setLocalError(null);
-    setSent(null);
-    const fields: Record<string, string> = {};
-    const commentName = handIn.comment?.getAttribute('name');
-    if (commentName) fields[commentName] = comment;
+    setReceipt(null);
     try {
-      if (file) {
-        const chooser = handIn.chooser!;
-        setUploading(true);
-        let serializedId: string;
-        try {
-          serializedId = await uploadDocument(loaded.url, file);
-        } catch (e) {
-          setLocalError(e instanceof Error ? e.message : `Kunne ikke uploade ${file.name}`);
-          return;
-        } finally {
-          setUploading(false);
-        }
-        fields[chooser.field] = JSON.stringify({ serializedId });
-        await mutate({ target: chooser.target, argument: chooser.argument, fields });
-        setSent(`${file.name} er sendt til Lectio.`);
-      } else {
-        await mutate({ element: handIn.send, fields });
-        setSent('Din kommentar er sendt.');
+      const result = await submitAssignmentFile({ href: loaded.url, expectedStudent: owner.data, file, comment, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (result.status === 'unknown') {
+        setUnknown(true);
+        return;
       }
+      setReceipt(result.receipt);
       setFile(null);
       setComment('');
       if (input.current) input.current.value = '';
-    } catch {
-      /* shown via `error` */
+      // Refresh status/history, but only the independent receipt above establishes success.
+      void client.invalidateQueries({ queryKey: ['lectio', loaded.url] });
+    } catch (e) {
+      if (!controller.signal.aborted) setLocalError(e instanceof Error ? e.message : 'Afleveringen kunne ikke klargøres.');
+    } finally {
+      attempt.current = null;
+      if (!controller.signal.aborted) setUploading(false);
     }
   };
 
   return (
     <Card>
-      <CardHeader icon={<Send />} title="Aflever" description="Upload dit dokument og skriv evt. en kommentar til din lærer." />
+      <CardHeader icon={<Send />} title="Aflever" description="Brug officiel Lectio, hvis fristen er tæt på. Tjek altid, at den rigtige fil står under indlæg." />
       <CardBody className="space-y-4">
+        <a href={lectioUrl} target="_blank" rel="noreferrer" className="inline-block text-[13px] font-medium text-accent-soft-fg underline underline-offset-2">
+          Åbn den officielle aflevering i Lectio
+        </a>
+        {!canUpload && <p className="text-[13px] text-fg-muted">Aflever på den officielle side. Lectiomizer understøtter her kun enkeltfiler til åbne, individuelle opgaver, når du er online.</p>}
         {canUpload && (
           <div>
             {file ? (
@@ -149,7 +149,7 @@ export function HandInCard({ loaded, mutate, pending, error, busy, lectioUrl }: 
           </p>
         )}
 
-        {handIn.comment && (
+        {canUpload && handIn.comment && (
           <div className="space-y-1.5">
             <label htmlFor={commentId} className="text-[12.5px] font-medium text-fg-muted">
               Kommentar <span className="font-normal text-fg-subtle">(valgfri)</span>
@@ -158,37 +158,32 @@ export function HandInCard({ loaded, mutate, pending, error, busy, lectioUrl }: 
               id={commentId}
               value={comment}
               disabled={working}
-              onChange={(e) => { setComment(e.target.value); setSent(null); }}
-              onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && ready && !working) submit(); }}
+              onChange={(e) => { setComment(e.target.value); setReceipt(null); }}
+
               placeholder="Skriv til din lærer…"
               rows={3}
             />
           </div>
         )}
 
-        {localError ? (
-          <InlineError error={localError} />
-        ) : (
-          <InlineError error={error} />
-        )}
-        {localError && (
-          <a href={lectioUrl} target="_blank" rel="noreferrer" className="inline-block text-[13px] font-medium text-accent-soft-fg underline decoration-accent/40 underline-offset-2">
-            Åbn afleveringen i Lectio
-          </a>
-        )}
-        {sent && !showPending && !error && (
-          <p role="status" className="flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-[13px] text-success-soft-fg animate-in">
-            <CheckCircle2 className="size-4 shrink-0" /> {sent}
+        {unknown && <p role="alert" className="rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-warning-soft-fg">{submissionProblem}</p>}
+        {localError && <InlineError error={localError} />}
+        {receipt && (
+          <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-[13px] text-success-soft-fg">
+            <CheckCircle2 className="mr-1 inline size-4" /> Fil fundet i Lectios afleveringshistorik:{' '}
+            <a href={receipt.href} target="_blank" rel="noreferrer" className="underline">{receipt.label || 'Se filen'}</a>
+            {receipt.timeText ? ' (' + receipt.timeText + ')' : ''}. Kontrollér den officielle status, hvis afleveringstidspunktet er afgørende.
           </p>
         )}
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-          <p className="text-[12px] text-fg-subtle">{file ? 'Dokumentet afleveres med din kommentar.' : canComment ? 'Uden fil sendes kun kommentaren.' : ''}</p>
-          <Button variant="primary" disabled={!ready || working} onClick={submit} className="max-sm:w-full">
-            {showPending ? <LoaderCircle className="animate-spin" /> : file ? <CloudUpload /> : <Send />}
-            {uploading ? 'Uploader…' : pending ? 'Sender…' : file ? 'Aflever dokument' : 'Send kommentar'}
-          </Button>
-        </div>
+        {canUpload && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <p className="text-[12px] text-fg-subtle">Kommentar uden fil? Send den på den officielle side.</p>
+            <Button variant="primary" disabled={!ready || working} onClick={submit} className="max-sm:w-full">
+              {uploading ? <LoaderCircle className="animate-spin" /> : <CloudUpload />}
+              {uploading ? 'Sender og tjekker i Lectio…' : 'Aflever dokument'}
+            </Button>
+          </div>
+        )}
       </CardBody>
     </Card>
   );

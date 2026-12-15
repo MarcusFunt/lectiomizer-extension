@@ -35,7 +35,7 @@ export function isSavable(url: string): boolean {
   } catch {
     return false;
   }
-  if (!/(^|\.)lectio\.dk$/.test(u.hostname)) return false;
+  if (u.protocol !== 'https:' || !['www.lectio.dk', 'lectio.dk'].includes(u.host) || u.username || u.password) return false;
   const path = u.pathname.toLowerCase();
   if (/\/skemany\.aspx$/.test(path) && (u.searchParams.has('type') || u.searchParams.has('elevid') || u.searchParams.has('laererid'))) return false;
   return SAVABLE.some((re) => re.test(path));
@@ -113,19 +113,20 @@ export function serialisePage(doc: Document): string {
 
 // ---------------------------------------------------------------- storage
 
-const indexKey = (school: string) => `offline-pages:${school}`;
-const pageKey = (school: string, url: string) => `offline-page:${school}:${hash(url)}`;
+const indexKey = (school: string) => `offline-pages:${school}:v2`;
+const pageKey = (school: string, owner: string, url: string) => `offline-page:${school}:v2:${owner}:${hash(url)}`;
 
 // Saves run one at a time so the index's read-modify-write never races.
 let chain: Promise<unknown> = Promise.resolve();
 
 /** Keep a successfully loaded page for offline use. Never throws. */
 export function savePage(school: string, url: string, doc: Document, owner: string | null): Promise<void> {
-  if (!isSavable(url)) return Promise.resolve();
+  if (!owner || !isSavable(url)) return Promise.resolve();
+  if (!new URL(url).pathname.startsWith('/lectio/' + school + '/')) return Promise.resolve();
   const run = async () => {
     const html = serialisePage(doc);
     if (html.length > LIMITS.page) return;
-    const key = pageKey(school, url);
+    const key = pageKey(school, owner, url);
     const index = await getItem<SavedIndex>(indexKey(school), emptyIndex());
     const plan = planSave(index, { url, key, savedAt: Date.now(), size: html.length, hash: hash(html) }, owner);
     await removeItems(plan.drop);
@@ -138,13 +139,14 @@ export function savePage(school: string, url: string, doc: Document, owner: stri
 }
 
 /** The last good copy of a page, parsed again, or null. */
-export async function loadSavedPage(school: string, url: string): Promise<{ doc: Document; savedAt: number } | null> {
+export async function loadSavedPage(school: string, url: string, expectedOwner: string | null): Promise<{ doc: Document; savedAt: number } | null> {
   try {
     const index = await getItem<SavedIndex>(indexKey(school), emptyIndex());
-    const entry = index.entries.find((e) => e.url === url);
+    if (!expectedOwner || index.owner !== expectedOwner) return null;
+    const entry = index.entries.find((e) => e.url === url && e.key === pageKey(school, expectedOwner, url));
     if (!entry) return null;
     const page = await getItem<{ url: string; html: string } | null>(entry.key, null);
-    if (!page || page.url !== url) return null;
+    if (!page || page.url !== url || hash(page.html) !== entry.hash) return null;
     return { doc: parseDocument(page.html, url), savedAt: entry.savedAt };
   } catch {
     return null;
@@ -154,7 +156,9 @@ export async function loadSavedPage(school: string, url: string): Promise<{ doc:
 /** Forget every saved page of a school (e.g. on sign-out or switching school). */
 export async function clearSavedPages(school: string): Promise<void> {
   const index = await getItem<SavedIndex>(indexKey(school), emptyIndex());
-  await removeItems([...index.entries.map((e) => e.key), indexKey(school)]);
+  const legacyKey = `offline-pages:${school}`;
+  const legacy = await getItem<SavedIndex>(legacyKey, emptyIndex());
+  await removeItems([...index.entries.map((e) => e.key), ...legacy.entries.map((e) => e.key), indexKey(school), legacyKey]);
 }
 
 /** How many pages are kept offline for a school. */

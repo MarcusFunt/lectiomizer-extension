@@ -1,6 +1,6 @@
 // Writes synthetic Lectio pages (invented data, real markup shape) into
-// fixtures/ for `npm run dev:app`. Real captured pages can be added on top.
-import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+// fixtures-test/ for local test assertions or fixtures-demo/ for the loopback preview.
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fixture } from '../legacy/demo/fixtures.mjs';
 import { schedulePage } from '../legacy/demo/schedule-fixture.mjs';
@@ -16,12 +16,13 @@ const norm = (raw) => {
   const params = [...u.searchParams.entries()].sort(([a], [b]) => a.localeCompare(b));
   return u.pathname.toLowerCase() + (params.length ? '?' + new URLSearchParams(params).toString().toLowerCase() : '');
 };
-mkdirSync('fixtures', { recursive: true });
-const indexFile = 'fixtures/index.json';
-const index = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, 'utf8')) : {};
+const directory = process.argv.includes('--demo') ? 'fixtures-demo' : 'fixtures-test';
+mkdirSync(directory, { recursive: true });
+const indexFile = directory + '/index.json';
+const index = {};
 const put = (path, html) => {
   const file = createHash('sha1').update(norm(path)).digest('hex').slice(0, 16) + '.html';
-  writeFileSync('fixtures/' + file, html);
+  writeFileSync(directory + '/' + file, html);
   index[norm(path)] = file;
 };
 const base = '/lectio/123/';

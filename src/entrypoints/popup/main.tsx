@@ -1,10 +1,12 @@
 import { createRoot } from 'react-dom/client';
-import { SettingsProvider } from '@/lib/settings';
-import { Popup } from './Popup';
+import { browser } from 'wxt/browser';
 import '@/styles/app.css';
 
-createRoot(document.getElementById('root')!).render(
-  <SettingsProvider>
-    <Popup />
-  </SettingsProvider>,
-);
+const root = createRoot(document.getElementById('root')!);
+if (browser.extension.inIncognitoContext) {
+  root.render(<a className="block p-3 underline" href={browser.runtime.getURL('/guest.html')} target="_blank" rel="noopener noreferrer">Åbn gæstevisning</a>);
+} else {
+  void Promise.all([import('@/lib/settings'), import('./Popup')]).then(([{ SettingsProvider }, { Popup }]) => {
+    root.render(<SettingsProvider><Popup /></SettingsProvider>);
+  });
+}

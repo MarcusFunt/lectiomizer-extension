@@ -12,7 +12,6 @@ import { isNativeApp, nativePlatform } from '@/mobile/plugins';
 import { MoreMenu } from '@/features/more/MoreMenu';
 import { OfflineBanner } from '../OfflineBanner';
 import { usePageBarValue } from '../page-bar';
-import { useSessionLocked } from '../SessionGate';
 import { PastTermBanner } from '../YearSwitcher';
 import type { BarsProps, ShellAction } from './bars';
 import { navAt, runNav } from './nav-store';
@@ -102,7 +101,6 @@ export function MobileShell() {
   const nav = navAt(location.key);
   const split = useSyncExternalStore(subscribeSplit, () => matchMedia(SPLIT).matches);
   const page = usePageBarValue();
-  const locked = useSessionLocked();
   const { unread } = useNotices();
   const fullScreen = isFullScreen(location.pathname);
 
@@ -131,8 +129,8 @@ export function MobileShell() {
     canGoBack: backTarget(nav, split) != null,
     canSystemBack: back(nav, split) != null,
     actions: page.actions ?? standard,
-    tabBar: !fullScreen && !locked,
-    topBar: TOP_BAR && !fullScreen && !locked,
+    tabBar: !fullScreen,
+    topBar: TOP_BAR && !fullScreen,
     theme: settings.theme,
     onTab: (id) => runNav(selectTab(nav, id)),
     onBack: () => runNav(back(nav, split)),
@@ -153,7 +151,7 @@ export function MobileShell() {
           </aside>
         )}
         <main key="page" className="min-h-[var(--page-height)] min-w-0 flex-1">
-          {!TOP_BAR && !fullScreen && !locked && <PageTitle title={bars.title} canGoBack={bars.canGoBack} actions={bars.actions} heading={page.heading !== false} onBack={bars.onBack} />}
+          {!TOP_BAR && !fullScreen && <PageTitle title={bars.title} canGoBack={bars.canGoBack} actions={bars.actions} heading={page.heading !== false} onBack={bars.onBack} />}
           <OfflineBanner />
           <PastTermBanner />
           {toNotifications ? <Navigate to="/notifications" replace /> : <Outlet />}

@@ -7,7 +7,7 @@ import { PastTermError } from '@/lib/lectio/term';
 import { runToolHere } from '@/lib/agent/run-tool';
 import { browser } from 'wxt/browser';
 
-browser.runtime.onMessage.addListener((message: any, _sender, sendResponse) => {
+if (!browser.extension.inIncognitoContext) browser.runtime.onMessage.addListener((message: any, _sender, sendResponse) => {
   if (message?.target !== 'offscreen') return;
   if (message.type === 'read') {
     readLectio({ schoolId: message.schoolId, weekCount: message.weekCount, grades: !!message.grades, absence: !!message.absence })
