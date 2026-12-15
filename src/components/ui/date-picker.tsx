@@ -1,15 +1,15 @@
 // A date field that opens a month calendar (in the manner of shadcn's date
 // picker) instead of the browser's own. Values are local "YYYY-MM-DD", as with
 // <input type="date">.
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Popover } from 'radix-ui';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { clearOfBars } from '@/lib/platform';
-import { WEEKDAYS, dayKey, monthGrid, monthLabel, shiftMonth } from '@/features/assignments/calendar';
+import { WEEKDAYS, dayKey, monthGrid, monthLabel } from '@/features/assignments/calendar';
 
 /** "2026-12-13" → a local Date, or null. */
-const parse = (value: string) => {
+export const parseDay = (value: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
 };
@@ -24,9 +24,20 @@ const fmtFull = (d: Date) => d.toLocaleDateString('da-DK', { weekday: 'long', da
 /** "lør. 13. dec. 2026" */
 const fmtShort = (d: Date) => d.toLocaleDateString('da-DK', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
-export function Calendar({ value, onSelect, min }: { value: string; onSelect: (value: string) => void; min?: string }) {
+export function Calendar({
+  value,
+  onSelect,
+  min,
+  marked,
+}: {
+  value: string;
+  onSelect: (value: string) => void;
+  min?: string;
+  /** Days drawn on a soft background, such as the week on screen. */
+  marked?: ReadonlySet<string>;
+}) {
   const today = useMemo(() => new Date(), []);
-  const selected = parse(value);
+  const selected = parseDay(value);
   const [focus, setFocus] = useState<Date>(() => selected ?? today);
   const shown = { year: focus.getFullYear(), month: focus.getMonth() };
   const weeks = useMemo(() => monthGrid(shown.year, shown.month), [shown.year, shown.month]);
@@ -107,7 +118,12 @@ export function Calendar({ value, onSelect, min }: { value: string; onSelect: (v
                       'focus-visible:ring-3 focus-visible:ring-accent/25 disabled:pointer-events-none disabled:opacity-35',
                       isSelected
                         ? 'bg-accent font-semibold text-accent-fg hover:bg-accent-hover'
-                        : cn('hover:bg-surface-2', cell.inMonth ? 'text-fg' : 'text-fg-subtle/70', isToday && 'bg-accent-soft font-semibold text-accent-soft-fg'),
+                        : cn(
+                            'hover:bg-surface-2',
+                            cell.inMonth ? 'text-fg' : 'text-fg-subtle/70',
+                            marked?.has(cell.key) && 'bg-surface-2',
+                            isToday && 'bg-accent-soft font-semibold text-accent-soft-fg',
+                          ),
                     )}
                   >
                     {cell.date.getDate()}
@@ -134,7 +150,59 @@ export function Calendar({ value, onSelect, min }: { value: string; onSelect: (v
 
 const navButton = 'flex size-7 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg outline-none focus-visible:ring-3 focus-visible:ring-accent/25 mobile:size-10';
 
-/** A button that shows the date and opens a Calendar under it. */
+/** Opens a Calendar under `children`: the trigger, an element that takes a ref and props. */
+export function CalendarPopover({
+  value,
+  onChange,
+  min,
+  marked,
+  label,
+  align = 'start',
+  children,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  min?: string;
+  marked?: ReadonlySet<string>;
+  /** Accessible name of the calendar card. */
+  label?: string;
+  align?: 'start' | 'center' | 'end';
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>{children}</Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          side="bottom"
+          align={align}
+          sideOffset={6}
+          collisionPadding={clearOfBars(12)}
+          aria-label={label}
+          onOpenAutoFocus={(e) => {
+            // Focus the chosen day, not the first button in the card.
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).querySelector<HTMLButtonElement>('[data-day][tabindex="0"]')?.focus();
+          }}
+          className="z-50 rounded-xl border border-border bg-surface text-fg shadow-pop outline-none animate-pop"
+        >
+          <Calendar
+            value={value}
+            min={min}
+            marked={marked}
+            onSelect={(v) => {
+              onChange(v);
+              setOpen(false);
+            }}
+          />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+/** A form field that shows the date and opens a Calendar under it. */
 export function DatePicker({
   value,
   onChange,
@@ -148,48 +216,20 @@ export function DatePicker({
   className?: string;
   'aria-label'?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const date = parse(value);
+  const date = parseDay(value);
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger asChild>
-        <button
-          type="button"
-          aria-label={ariaLabel ? `${ariaLabel}: ${date ? fmtFull(date) : 'ingen dato'}` : undefined}
-          className={cn(
-            'flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-left text-sm text-fg outline-none transition-colors hover:border-border-strong focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/15 mobile:h-11 mobile:text-base',
-            open && 'border-accent ring-3 ring-accent/15',
-            className,
-          )}
-        >
-          <CalendarDays className="size-4 shrink-0 text-fg-subtle" />
-          <span className={cn('min-w-0 flex-1 truncate tabular-nums first-letter:uppercase', !date && 'text-fg-subtle')}>{date ? fmtShort(date) : 'Vælg dato'}</span>
-        </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          side="bottom"
-          align="start"
-          sideOffset={6}
-          collisionPadding={clearOfBars(12)}
-          onOpenAutoFocus={(e) => {
-            // Focus the chosen day, not the first button in the card.
-            e.preventDefault();
-            const content = e.currentTarget as HTMLElement;
-            content.querySelector<HTMLButtonElement>('[data-day][tabindex="0"]')?.focus();
-          }}
-          className="z-50 rounded-xl border border-border bg-surface text-fg shadow-pop outline-none animate-pop"
-        >
-          <Calendar
-            value={value}
-            min={min}
-            onSelect={(v) => {
-              onChange(v);
-              setOpen(false);
-            }}
-          />
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+    <CalendarPopover value={value} onChange={onChange} min={min} label={ariaLabel}>
+      <button
+        type="button"
+        aria-label={ariaLabel ? `${ariaLabel}: ${date ? fmtFull(date) : 'ingen dato'}` : undefined}
+        className={cn(
+          'flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-left text-sm text-fg outline-none transition-colors hover:border-border-strong focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/15 data-[state=open]:border-accent data-[state=open]:ring-3 data-[state=open]:ring-accent/15 mobile:h-11 mobile:text-base',
+          className,
+        )}
+      >
+        <CalendarDays className="size-4 shrink-0 text-fg-subtle" />
+        <span className={cn('min-w-0 flex-1 truncate tabular-nums first-letter:uppercase', !date && 'text-fg-subtle')}>{date ? fmtShort(date) : 'Vælg dato'}</span>
+      </button>
+    </CalendarPopover>
   );
 }
