@@ -347,6 +347,10 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
     if (mod && e.key.toLowerCase() === 's') {
       e.preventDefault();
       onSave?.();
+    } else if (mod && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'b' || e.key.toLowerCase() === 'i')) {
+      // Chrome does these by itself, Firefox doesn't (and opens its bookmarks sidebar on Ctrl+B).
+      e.preventDefault();
+      exec(e.key.toLowerCase() === 'b' ? 'bold' : 'italic');
     } else if (mod && e.shiftKey && e.key.toLowerCase() === 'x') {
       e.preventDefault();
       exec('strikeThrough');
@@ -388,7 +392,7 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
         }}
       >
         <Tool label={`Fortryd (${shortcut('Z')})`} onClick={() => exec('undo')}><Undo2 /></Tool>
-        <Tool label={`Gentag (${isMac ? '⌘⇧Z' : 'Ctrl+Y'})`} onClick={() => exec('redo')}><Redo2 /></Tool>
+        <Tool label={`Gentag (${isMac ? '⌘⇧Z' : 'Ctrl+Shift+Z'})`} onClick={() => exec('redo')}><Redo2 /></Tool>
         <Sep />
         <div className="relative">
           <button
