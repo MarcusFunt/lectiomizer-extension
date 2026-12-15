@@ -146,3 +146,25 @@ describe('remembered account and operation lifetimes', () => {
   });
 
 });
+
+
+describe('account verification during a temporary service failure', () => {
+  it.each([408, 429, 500, 502, 503, 504])('preserves the current account after HTTP %s while refusing the operation', async (status) => {
+    const { auth, net } = await start(disk().backend);
+    const lease = await auth.bindOwner(owner, true);
+    net.setLectioHttp(vi.fn()
+      .mockResolvedValueOnce(response(home, 'Unavailable', status))
+      .mockResolvedValueOnce(response(home, marker(owner.student))));
+    await expect(net.freshLectioOwner(owner.school, lease)).rejects.toMatchObject({ name: 'LectioHttpError', status });
+    expect(await auth.deviceLease()).toEqual(lease);
+    await expect(net.freshLectioOwner(owner.school, lease)).resolves.toEqual(lease);
+  });
+
+  it.each([401, 403, 302])('still invalidates the account when login is rejected with HTTP %s', async (status) => {
+    const { auth, net } = await start(disk().backend);
+    const lease = await auth.bindOwner(owner, true);
+    net.setLectioHttp(vi.fn().mockResolvedValue(response(home, '', status)));
+    await expect(net.freshLectioOwner(owner.school, lease)).rejects.toMatchObject({ name: 'NotLoggedInError' });
+    expect(await auth.deviceLease()).toMatchObject({ active: false });
+  });
+});

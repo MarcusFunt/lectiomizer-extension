@@ -7,7 +7,7 @@ Measured on 15 December 2026 on Marcus Computer. Upstream is `12f55a74753ada437e
 | Suite | Passed | Failed | Pending | Test files |
 | --- | ---: | ---: | ---: | ---: |
 | Upstream application | 699 | 0 | 0 | 78 |
-| Integration application | 964 | 0 | 0 | 102 |
+| Integration application | 973 | 0 | 0 | 102 |
 | Integration worker | 83 | 0 | 0 | 9 |
 
 The first upstream run timed out in the mobile initialization beforeAll hook while the integration suite was also running. The table uses the subsequent isolated upstream rerun. A timeout is a test-run observation and does not establish a product defect. The worker suite is separate from the application suite.
@@ -18,7 +18,7 @@ Counts below group whole files by filename for orientation. They are not line or
 
 | Topic | Upstream cases | Integration cases |
 | --- | ---: | ---: |
-| Assignments, identity and stored data | 30 | 221 |
+| Assignments, identity and stored data | 30 | 230 |
 | Assistant and integrations | 30 | 44 |
 | Mobile | 132 | 140 |
 | Other application behavior | 405 | 406 |
@@ -167,3 +167,7 @@ The old checkout remains intact. Its changes were reconciled by behavior and tes
 ## Submission behavior after restart
 
 The application keeps an uncertain submission in memory for the current app instance. It blocks another attempt in that instance and directs the student to official Lectio. Restarting or reloading the app clears the warning. No file or warning marker is persisted for recovery. The student must check the official assignment before trying again. There is no automatic resend.
+
+## Temporary account-check failures
+
+The final review added nine cases for HTTP failures during the live account check. Temporary service failures stop the operation while preserving the current account state. Explicit login rejection still invalidates it. The next successful check can proceed without re-enrollment.

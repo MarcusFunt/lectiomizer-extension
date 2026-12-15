@@ -275,7 +275,8 @@ export async function freshLectioOwner(school: string, expected?: AccountLease |
     const response = await lectioFetch(home, { cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(12_000) });
     if (response.status === 401 || response.status === 403 || response.type === 'opaqueredirect' ||
         (response.status >= 300 && response.status < 400)) throw new NotLoggedInError();
-    if (!response.ok || response.url !== home) throw new DeviceAccountError();
+    if (!response.ok) throw new LectioHttpError(response.status);
+    if (response.url !== home) throw new DeviceAccountError();
     const doc = parseDocument(await response.text(), response.url);
     if (isLoginPage(response.url, doc)) throw new NotLoggedInError();
     const student = verifiedStudent(doc);
