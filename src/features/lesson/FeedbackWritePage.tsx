@@ -13,6 +13,7 @@ import { useSchoolId, type Loaded } from '@/lib/lectio/query';
 import { NotLoggedInError, activate, getPage, postback, uploadEditorFile } from '@/lib/lectio/client';
 import { pageUrl } from '@/lib/lectio/paths';
 import { subjectColor } from '@/lib/subjects';
+import { shortcut } from '@/lib/platform';
 import { Page } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -204,7 +205,7 @@ function Writer({ loaded, url, backTo }: { loaded: Loaded<FeedbackData>; url: st
         {dirty && !save.isPending && <Button variant="ghost" onClick={discard}>Kassér ændringer</Button>}
         <span className="ml-1 text-[12.5px] text-fg-muted" role="status" aria-live="polite">
           {save.isPending ? null : dirty ? (
-            <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-warning" /> Ikke gemt · <kbd className="font-sans">Ctrl+S</kbd> gemmer</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-warning" /> Ikke gemt · <kbd className="font-sans">{shortcut('S')}</kbd> gemmer</span>
           ) : savedAt ? (
             <span className="inline-flex items-center gap-1.5 text-success"><Check className="size-3.5" /> Gemt i Lectio kl. {savedAt.toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })}</span>
           ) : null}
