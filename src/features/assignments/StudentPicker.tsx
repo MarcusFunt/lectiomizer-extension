@@ -7,15 +7,31 @@ import { LoaderCircle, Search, UserPlus } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { clearOfBars } from '@/lib/platform';
 import { Avatar } from '@/components/ui/avatar';
-import { usePersonPhoto, useSeen } from '@/features/people/photos';
+import { useQuery } from '@tanstack/react-query';
+import { useSchoolId } from '@/lib/lectio/query';
+import { cardPhoto, photoKey, usePhotoIndex, useSeen } from '@/features/people/photos';
 
 /**
- * A student's photo (from the school's class lists), or their initials. `id`
- * is Lectio's student id, with or without the context card's "S".
+ * A student's photo, or their initials. `id` is Lectio's student id, with or
+ * without the context card's "S". Uses the school's photo list only if it is
+ * already loaded (fetching it means one request per class); otherwise the
+ * student's own context card, once on screen. Both are kept for a week.
  */
 export function StudentAvatar({ id, name, size }: { id: string; name: string; size: number }) {
   const [ref, seen] = useSeen<HTMLSpanElement>();
-  const photo = usePersonPhoto('elev', id.replace(/^S/, ''), seen);
+  const school = useSchoolId();
+  const student = id.replace(/^S/, '');
+  const fromIndex = usePhotoIndex(false).data?.get(photoKey('elev', student));
+  const cardId = `S${student}`;
+  const card = useQuery({
+    enabled: seen && !!student && !fromIndex,
+    queryKey: ['lectio-photo', school, cardId],
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+    queryFn: () => cardPhoto(school, cardId),
+  });
+  const photo = fromIndex ?? card.data;
   return (
     <span ref={ref} className="inline-flex shrink-0">
       <Avatar name={name} src={photo} size={size} zoom={false} />
@@ -93,11 +109,14 @@ export function StudentPicker({
   };
 
   const pick = (value: string) => {
+    // The list stays mounted while it animates out: a second Enter or click must not add twice.
+    if (!open || disabled) return;
     onPick(value);
     setOpen(false);
   };
 
   const keys = (e: KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       const step = e.key === 'ArrowDown' ? 1 : -1;
