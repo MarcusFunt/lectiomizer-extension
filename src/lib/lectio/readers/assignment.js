@@ -1,6 +1,7 @@
 // Reads ElevAflevering.aspx: assignment details, who hands in, the group, the
 // entry timeline and the native hand-in controls.
 import { text } from '../page-data.js';
+import { parseAssignmentDeadline } from './deadline.js';
 import { schoolBase } from '../lectio.js';
 import { ReaderError, iconLink, nativeCells, headerRow, parseLectioDate, readRows } from './util.js';
 import { cardId } from './thread.js';
@@ -106,7 +107,7 @@ export function readAssignment(doc) {
   return {
     title: info.Opgavetitel.text,
     info,
-    deadline: parseLectioDate(info.Afleveringsfrist?.text),
+    deadline: parseAssignmentDeadline(info.Afleveringsfrist?.text),
     back: iconLink(doc.querySelector('#contenttable'), 'arrow_back'),
     group: readGroup(doc),
     students: readStudents(doc.querySelector('[id$="StudentGV"]')),

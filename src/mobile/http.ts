@@ -141,6 +141,7 @@ export async function nativeFetch(input: string | URL, init: RequestInit = {}, o
 
   const headers = new Headers(init.headers);
   const body = await encodeBody(init.body, headers.get('content-type'));
+  if (signal?.aborted) throw aborted(signal);
   if (body.contentType) headers.set('content-type', body.contentType);
   if (!headers.has('accept')) headers.set('accept', '*/*');
   // The same browser the student logged in with (the in-app browser), not "CFNetwork" or "Dalvik".

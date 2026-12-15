@@ -1,6 +1,7 @@
 // Types for the (untyped JS) assignment readers plus the pure logic the
 // assignment pages use: grouping, filtering and small label helpers.
 import { postbackTarget } from '@/lib/lectio/client';
+import { assignmentStatusText } from '@/lib/lectio/readers/assignments.js';
 import { fmtWeekday, relativeDay } from '@/lib/format';
 
 export type StatusKind = 'missing' | 'waiting' | 'delivered' | 'other';
@@ -124,11 +125,7 @@ export function splitStudentStatus(value = ''): { status: string; absence: strin
 }
 
 export function kindOfStatus(status: string): StatusKind {
-  const s = status.toLowerCase();
-  if (/afleveret/.test(s)) return 'delivered';
-  if (/mangler/.test(s)) return 'missing';
-  if (/venter/.test(s)) return 'waiting';
-  return 'other';
+  return assignmentStatusText(status);
 }
 
 /** exerciseid from a Lectio assignment href. */

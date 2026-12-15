@@ -121,7 +121,9 @@ export const setLectioHttp = (f: typeof fetch) => {
 export async function lectioFetch(url: string, init: RequestInit = {}): Promise<Response> {
   assertLectioDestination(url);
   const send = async () => {
+    init.signal?.throwIfAborted();
     await waitTurn();
+    init.signal?.throwIfAborted();
     return (lectioHttp ?? fetch)(url, { credentials: 'include', ...init });
   };
   const locks = sessionLocks();
