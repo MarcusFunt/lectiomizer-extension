@@ -3,13 +3,15 @@
 // tools run right here in the app page: it has the Lectio session and a DOM,
 // so unlike v1 no Lectio tab has to be open.
 import { useSyncExternalStore } from 'react';
-import { loadConversations, modelOf, saveConversation, type ChatAccount, type ChatMode, type Conversation, type Part } from '@/lib/agent/account';
-import { RESPONSES_TOOLS, failedReply, inputFromTurns, instructions, responses, runTurn, savedParts, type GetToken } from '@/lib/agent/agent';
+import { freeImageSpace, loadConversations, modelOf, saveConversation, saveImages, type ChatAccount, type ChatMode, type Conversation, type Part, type Turn } from '@/lib/agent/account';
+import { RESPONSES_TOOLS, failedReply, inputFromTurns, instructions, responses, runTurn, savedParts, userMessage, type GetToken } from '@/lib/agent/agent';
 import { completions, type GetKey } from '@/lib/agent/completions';
 import { BOOK_SPECS } from '@/lib/agent/tool-specs.js';
 import { runBookTool } from '@/lib/agent/books';
 import { createLectioTools } from '@/lib/agent/tools';
 import { send } from '@/lib/sync/hooks';
+import { removeItems } from '@/lib/storage';
+import type { Attachment } from './images';
 
 export interface Job {
   parts: Part[];
@@ -31,6 +33,8 @@ const jobs = new Map<string, Job>();
 // with the mode that made them: items from one API don't replay in the other.
 const memory = new Map<string, { mode: ChatMode; input: any[] }>();
 const REMEMBER = 5;
+// Questions between Send and their job: saving images takes a moment, and a second click mustn't ask twice.
+const starting = new Set<string>();
 const listeners = new Set<() => void>();
 let version = 0;
 const emit = () => {
@@ -78,31 +82,80 @@ async function run(id: string, input: any[], context: Context) {
   }
   // Deleted while it ran: don't bring it back.
   const latest = (await loadConversations()).find((c) => c.id === id);
-  if (latest) await saveConversation({ ...latest, turns: [...latest.turns, reply], updated: Date.now() }).catch(() => {});
+  if (latest) {
+    const save = () => saveConversation({ ...latest, turns: [...latest.turns, reply], updated: Date.now() });
+    // Storage full (Chrome's 10 MB): make room by dropping other conversations' big image copies, then try again.
+    await save().catch(async () => {
+      await freeImageSpace(id);
+      await save().catch(async () => {
+        await freeImageSpace(id, true);
+        await save().catch((error) => console.warn('Lectiomizer: svaret kunne ikke gemmes', error));
+      });
+    });
+  }
   else memory.delete(id);
   jobs.delete(id);
   emit();
 }
 
-/** A new question: saved with the conversation at once, answered in the background of the app. */
-export async function ask(id: string, question: string, context: Context): Promise<string | null> {
-  if (jobs.has(id)) return 'Vent, til svaret er færdigt.';
+/** A new question (and any images with it): saved with the conversation at once, answered in the background of the app. */
+export async function ask(id: string, question: string, context: Context, images: Attachment[] = []): Promise<string | null> {
+  if (jobs.has(id) || starting.has(id)) return 'Vent, til svaret er færdigt.';
   if (!context.model) return 'Vælg en model.';
+  starting.add(id);
+  try {
+    return await start(id, question, context, images);
+  } finally {
+    starting.delete(id);
+  }
+}
+
+async function start(id: string, question: string, context: Context, images: Attachment[]): Promise<string | null> {
   const saved = (await loadConversations()).find((c) => c.id === id);
-  const title = question.replace(/\s+/g, ' ').trim();
+  const title = question.replace(/\s+/g, ' ').trim() || 'Billede';
   const conversation: Conversation = saved || { id, title: title.length > 60 ? title.slice(0, 57).trimEnd() + '…' : title, created: Date.now(), updated: Date.now(), turns: [] };
   const kept = memory.get(id);
-  const input = kept?.mode === context.mode ? kept.input : inputFromTurns(conversation.turns);
-  input.push({ role: 'user', content: question });
+  const input = [...(kept?.mode === context.mode ? kept.input : inputFromTurns(conversation.turns)), userMessage(question, images.map((i) => i.url))];
+  const imageKeys = await saveImages(id, images.map((i) => i.view)).catch(() => images.map(() => ''));
+  const save = (keys: string[]) =>
+    saveConversation({ ...conversation, turns: [...conversation.turns, { role: 'user', text: question, ...(images.length ? { images: images.map((i) => i.thumb), imageKeys: keys } : {}) }], updated: Date.now() });
+  // Saved first: if storage is full, nothing of this question may linger in memory and be sent later.
+  // When it is full, other conversations' big image copies go first, then this one's.
+  try {
+    await save(imageKeys).catch(async () => {
+      await freeImageSpace(id);
+      await save(imageKeys).catch(async () => {
+        await freeImageSpace(id, true);
+        await save([]);
+      });
+    });
+  } catch {
+    await removeItems(imageKeys.filter(Boolean)).catch(() => {});
+    return 'Samtalen kunne ikke gemmes. Slet nogle gamle samtaler, og prøv igen.';
+  }
   remember(id, input, context.mode);
-  await saveConversation({ ...conversation, turns: [...conversation.turns, { role: 'user', text: question }], updated: Date.now() });
   run(id, input, context);
   return null;
 }
 
+/**
+ * Saved turns keep only previews of attached images. While the full history is
+ * still remembered, its user messages (one per user turn, in order) give the
+ * images back, so a retry sends them again.
+ */
+export function withImages(input: any[], turns: Turn[], remembered: any[] = []) {
+  const full = remembered.filter((item) => item?.role === 'user');
+  const rebuilt = input.filter((item) => item.role === 'user');
+  turns.filter((t) => t.role === 'user').forEach((turn, i) => {
+    const urls = Array.isArray(full[i]?.content) ? full[i].content.filter((p: any) => p.type === 'input_image').map((p: any) => p.image_url) : [];
+    if (turn.images?.length && urls.length === turn.images.length) input[input.indexOf(rebuilt[i])] = userMessage(turn.text, urls);
+  });
+  return input;
+}
+
 /** Answers the last question again, replacing an answer that failed. */
 export async function retryAnswer(id: string, context: Context): Promise<string | null> {
-  if (jobs.has(id)) return 'Vent, til svaret er færdigt.';
+  if (jobs.has(id) || starting.has(id)) return 'Vent, til svaret er færdigt.';
   const conversation = (await loadConversations()).find((c) => c.id === id);
   if (!conversation) return 'Samtalen findes ikke længere.';
   const last = conversation.turns.at(-1);
@@ -110,7 +163,7 @@ export async function retryAnswer(id: string, context: Context): Promise<string 
   if (turns.at(-1)?.role !== 'user') return 'Der er ikke noget spørgsmål at svare på.';
   if (turns !== conversation.turns) await saveConversation({ ...conversation, turns, updated: Date.now() });
   // The remembered history may hold the failed attempt; start from what was written.
-  const input = inputFromTurns(turns);
+  const input = withImages(inputFromTurns(turns), turns, memory.get(id)?.input);
   remember(id, input, context.mode);
   run(id, input, context);
   return null;
