@@ -128,3 +128,9 @@ describe('guest rejection and partition contract', () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
+
+it('stops guest reads at the home page if two student markers disagree', async () => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(html(page('42') + page('43')));
+  await expect(readGuest('123', 'homework', undefined, new AbortController().signal, fetcher)).rejects.toThrow();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});

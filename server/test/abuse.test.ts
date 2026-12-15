@@ -45,9 +45,14 @@ describe('Turnstile', () => {
     expect((await env.call('PUT', '/v1/vote', { schoolId: '681', teacherId: '1', studentId: '1', value: 1 }, { [SESSION_HEADER]: session })).status).toBe(200);
   });
 
-  it('is off without a secret', async () => {
-    const env = setup({ TURNSTILE: 'required' }, siteverify);
+  it.each([undefined, '', '  '])('refuses writes when verification is required but its secret is absent: %j', async (secret) => {
+    const env = setup({ TURNSTILE: 'required', TURNSTILE_SECRET: secret }, siteverify);
     expect((await env.call('POST', '/v1/session', { token: 'good' })).status).toBe(503);
+    expect((await env.vote('1', 1)).status).toBe(503);
+  });
+
+  it('still permits votes when verification has been deliberately disabled', async () => {
+    const env = setup({ TURNSTILE: 'off' }, siteverify);
     expect((await env.vote('1', 1)).status).toBe(200);
   });
 

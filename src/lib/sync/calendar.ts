@@ -2,6 +2,8 @@
 // access token lives in session storage (memory only, gone when the browser
 // closes); silent renewal uses the saved Google email as login hint.
 import { browser } from 'wxt/browser';
+import { assertCurrentLease } from '../lectio/device-account';
+import type { AccountLease } from '../lectio/account-model';
 import { hasCompleteWeek } from './week-coverage.js';
 import { GoogleError, authorize, createClient, ensureCalendar, syncCalendar, syncDeadlines } from './google.js';
 import { weeksFrom } from '../lectio/readers/schedule.js';
@@ -98,12 +100,12 @@ const DEADLINES_KEY = 'calendarDeadlines';
  * a failed read (null/undefined) leaves the existing deadline events alone.
  * Returns a warning for the status line, or ''.
  */
-async function syncDeadlineEvents(calendarId: string, wanted: boolean, assignments: unknown[] | null | undefined, now: number): Promise<string> {
+async function syncDeadlineEvents(calendarId: string, wanted: boolean, assignments: unknown[] | null | undefined, now: number, transport: typeof client): Promise<string> {
   if (!Array.isArray(assignments)) return '';
   const present = await getItem<number>(DEADLINES_KEY, 0);
   if (!wanted && !present) return '';
   try {
-    const result = await syncDeadlines(client, { calendarId, assignments: wanted ? assignments : [], now });
+    const result = await syncDeadlines(transport, { calendarId, assignments: wanted ? assignments : [], now });
     await setItem(DEADLINES_KEY, result.deadlines);
     return '';
   } catch (error) {
@@ -117,7 +119,7 @@ async function syncDeadlineEvents(calendarId: string, wanted: boolean, assignmen
  * assignment deadlines when that's turned on. `assignments` is the assignment
  * feed from the same read (feeds.js); without it deadlines are left as they are.
  */
-export function syncToGoogle(weeks: Week[], now = Date.now(), assignments?: unknown[] | null) {
+export function syncToGoogle(weeks: Week[], now = Date.now(), assignments?: unknown[] | null, lease?: AccountLease) {
   const run = running.then(async () => {
     const prefs = await loadPrefs();
     if (!prefs.connected) return { ok: false };
@@ -136,10 +138,16 @@ export function syncToGoogle(weeks: Week[], now = Date.now(), assignments?: unkn
     }
     await saveCalendarStatus({ state: 'syncing', startedAt: Date.now(), message: '' });
     try {
-      const calendarId = await ensureCalendar(client, prefs.calendarId);
+      const transport: typeof client = { request: async (...args) => {
+        await assertCurrentLease(lease);
+        const result = await client.request(...args);
+        await assertCurrentLease(lease);
+        return result;
+      } };
+      const calendarId = await ensureCalendar(transport, prefs.calendarId);
       if (calendarId !== prefs.calendarId) await savePrefs({ calendarId });
-      const result = await syncCalendar(client, { calendarId, weeks: read, cancelled: prefs.cancelled });
-      const deadlineWarning = await syncDeadlineEvents(calendarId, prefs.deadlines, assignments, now);
+      const result = await syncCalendar(transport, { calendarId, weeks: read, cancelled: prefs.cancelled });
+      const deadlineWarning = await syncDeadlineEvents(calendarId, prefs.deadlines, assignments, now, transport);
       const message = [unread > 0 ? `${unread} af ${prefs.weeks} uger kunne ikke læses og blev sprunget over.` : '', deadlineWarning].filter(Boolean).join(' ');
       await finish({ state: 'ok', message, syncedAt: Date.now(), lessons: result.lessons, weeks: read.length, reconnect: false });
       return { ok: true, ...result };

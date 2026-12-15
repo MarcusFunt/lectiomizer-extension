@@ -67,10 +67,11 @@ const ONLY_EXTENSION = (what: string): Reply => ({ ok: false, message: `${what} 
 
 /** The calendar link uploads right away when it is turned on, renewed or asked to. */
 async function feed(message: Record<string, unknown>): Promise<Reply> {
-  if (message.type === 'feed:enable') await enableFeed();
-  if (message.type === 'feed:renew') await disableFeed({ renew: true });
+  const prepared = message.type === 'feed:enable' ? await enableFeed()
+    : message.type === 'feed:renew' ? await disableFeed({ renew: true }) : null;
+  if (prepared && !prepared.ok) return prepared;
   const result = await read({ schoolId: String(message.schoolId || ''), weekCount: 8 });
-  return 'error' in result ? feedReadFailed(result.error) : syncFeed(result.weeks, Date.now(), result.feeds.assignments, { force: true });
+  return 'error' in result ? feedReadFailed(result.error) : syncFeed(result.weeks, Date.now(), result.feeds.assignments, { force: true, lease: result.lease });
 }
 
 export function createService(login: PlatformHost['login']): PlatformHost['send'] {

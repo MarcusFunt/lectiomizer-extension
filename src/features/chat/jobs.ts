@@ -6,6 +6,9 @@ import { useSyncExternalStore } from 'react';
 import { loadConversations, modelOf, saveConversation, type ChatAccount, type ChatMode, type Conversation, type Part } from '@/lib/agent/account';
 import { RESPONSES_TOOLS, failedReply, inputFromTurns, instructions, responses, runTurn, savedParts, type GetToken } from '@/lib/agent/agent';
 import { completions, type GetKey } from '@/lib/agent/completions';
+import { freshLectioOwner } from '@/lib/lectio/client';
+import { assertCurrentLease, deviceLease } from '@/lib/lectio/device-account';
+import { accountIsolationEnabled } from '@/lib/storage';
 import { BOOK_SPECS, bookAssistantEnabled } from '@/lib/agent/tool-specs.js';
 import { runBookTool } from '@/lib/agent/books';
 import { createLectioTools } from '@/lib/agent/tools';
@@ -59,11 +62,17 @@ async function run(id: string, input: any[], context: Context) {
       ? (history: any[], signal?: AbortSignal) => completions(request(history), signal, getKey)
       : (history: any[], signal?: AbortSignal) => responses({ ...request(history), tools: RESPONSES_TOOLS }, signal, getToken);
   let reply;
+  let lease: Awaited<ReturnType<typeof freshLectioOwner>> = null;
   try {
+    lease = await freshLectioOwner(context.schoolId);
     const parts = await runTurn({
       input,
-      stream,
-      runTool: (name, args, signal) => {
+      async *stream(history, signal) {
+        await freshLectioOwner(context.schoolId, lease);
+        yield* stream(history, signal);
+      },
+      runTool: async (name, args, signal) => {
+        await freshLectioOwner(context.schoolId, lease);
         if (!BOOK_SPECS.some(t => t.name === name)) return tools.run(name, args);
         if (!bookAssistantEnabled()) return Promise.resolve({ ok: false, label: 'iBog er deaktiveret', text: 'AI-adgang til iBøger er deaktiveret i denne version.' });
         return runBookTool(name, args, signal);
@@ -79,6 +88,15 @@ async function run(id: string, input: any[], context: Context) {
     reply = { role: 'assistant' as const, parts: savedParts(parts) };
   } catch (error) {
     reply = failedReply(error, job.parts);
+  }
+  try {
+    await assertCurrentLease(lease);
+  } catch {
+    // Drop transient history and in-flight output from a previous login.
+    memory.delete(id);
+    jobs.delete(id);
+    emit();
+    return;
   }
   // Deleted while it ran: don't bring it back.
   const latest = (await loadConversations()).find((c) => c.id === id);
@@ -139,6 +157,9 @@ export function useJobs(): Map<string, Job> {
 
 /** One standalone answer without chat history, Lectio tools or a saved conversation. */
 export async function summarizePage(text: string, account: ChatAccount, signal: AbortSignal) {
+  const lease = accountIsolationEnabled() ? await deviceLease() : null;
+  if (accountIsolationEnabled() && !lease?.active) throw new Error('Lectio-kontoen er ikke bekræftet.');
+  if (lease) await freshLectioOwner(lease.school, lease);
   const model = modelOf(account)?.slug;
   if (!model) throw new Error('Vælg først en model i Assistenten.');
   const input = [{ role: 'user', content: text }];
@@ -153,6 +174,7 @@ export async function summarizePage(text: string, account: ChatAccount, signal: 
       : responses({ ...request, tools: [] }, signal, getToken),
     runTool: async () => { throw new Error('Opsummeringen kan ikke bruge værktøjer.'); },
   });
+  await assertCurrentLease(lease);
   const result = parts.map(p => p.type === 'text' && p.phase !== 'commentary' ? p.text : '').join('\n').trim();
   if (!result) throw new Error('Assistenten gav ikke noget svar. Prøv igen.');
   return result;

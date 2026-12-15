@@ -169,3 +169,74 @@ describe('the session gate in the phone app', () => {
     expect(opened).toBe(true);
   });
 });
+
+describe('mobile clock and cancellation boundaries', () => {
+  let client: Client;
+  const time = new Date('2026-12-15T10:00:00Z').getTime();
+  beforeEach(async () => {
+    vi.stubEnv('MODE', 'mobile');
+    vi.useFakeTimers();
+    vi.setSystemTime(time);
+    vi.resetModules();
+    client = await import('@/lib/lectio/client');
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ['one second inside freshness', 14 * 60_000 + 59_000, 2],
+    ['exactly expired', 15 * 60_000, 1],
+    ['well after device sleep', 3 * 60 * 60_000, 1],
+    ['clock moved backwards', -2_000, 1],
+  ] as const)('handles %s without racing the next renewal', async (_title, elapsed, expectedInFlight) => {
+    const lectio = slowLectio();
+    client.setLectioHttp(lectio.http);
+    const first = client.lectioFetch(forside);
+    await vi.advanceTimersByTimeAsync(80);
+    lectio.waiting[0].answer();
+    await first;
+    vi.setSystemTime(time + elapsed);
+    const results = [client.lectioFetch(forside + '?one'), client.lectioFetch(forside + '?two')];
+    await vi.advanceTimersByTimeAsync(300);
+    expect(lectio.waiting.length - 1).toBe(expectedInFlight);
+    lectio.waiting[1].answer();
+    await vi.advanceTimersByTimeAsync(300);
+    lectio.waiting[2].answer();
+    await expect(Promise.all(results)).resolves.toHaveLength(2);
+  });
+
+  it('does not send an aborted queued write after the in-app browser closes', async () => {
+    const lectio = slowLectio();
+    client.setLectioHttp(lectio.http);
+    const holding = Promise.withResolvers<void>();
+    const browser = client.lectioAlone(() => holding.promise);
+    const abort = new AbortController();
+    const pending = client.lectioFetch(forside + '?cancelled', { method: 'POST', signal: abort.signal }).catch(e => e);
+    abort.abort();
+    await vi.advanceTimersByTimeAsync(120);
+    expect(lectio.waiting).toHaveLength(0);
+    holding.resolve();
+    await browser;
+    await vi.advanceTimersByTimeAsync(120);
+    expect(await pending).toMatchObject({ name: 'AbortError' });
+    expect(lectio.waiting).toHaveLength(0);
+    const fresh = client.lectioFetch(forside);
+    await vi.advanceTimersByTimeAsync(100);
+    lectio.waiting[0].answer();
+    await expect(fresh).resolves.toHaveProperty('url', forside);
+  });
+
+  it('releases the exclusive gate after an in-app browser failure', async () => {
+    const lectio = slowLectio();
+    client.setLectioHttp(lectio.http);
+    const failed = client.lectioAlone(async () => { throw new Error('injected browser error'); }).catch((e: unknown) => e);
+    const queued = client.lectioFetch(forside);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await failed).toMatchObject({ message: 'injected browser error' });
+    expect(lectio.waiting).toHaveLength(1);
+    lectio.waiting[0].answer();
+    await expect(queued).resolves.toHaveProperty('url', forside);
+  });
+});

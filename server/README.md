@@ -219,3 +219,5 @@ kommer ikke igen.
 - Tallet vises først, når mindst 5 har stemt, så en enkelt stemme ikke kan gættes. Den, der ser tallet ændre
   sig, kan stadig se, *at* nogen har stemt lige nu, og ved at fjerne og give sin egen stemme kan man se, hvad
   tallet er uden den.
+
+If TURNSTILE=required, set TURNSTILE_SECRET before enabling vote writes. A missing or blank secret makes vote writes and verification-session creation return 503 until configured.

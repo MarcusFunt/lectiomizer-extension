@@ -48,6 +48,17 @@ describe('visible student session', () => {
     queryClient.clear();
   });
 
+  it.each([
+    '<nav><a href="SkemaNy.aspx?elevid=42">Student route</a></nav>',
+    '<meta name="msapplication-starturl" content="SkemaNy.aspx?type=laerer&elevid=42">',
+    '<meta name="msapplication-starturl" content="/lectio/124/SkemaNy.aspx?elevid=42">',
+  ])('never mounts the private routes from uncertain identity metadata', async (html) => {
+    mocks.load.mockResolvedValue(parseDocument(html, url));
+    await load();
+    expect(container.textContent).not.toContain('Private content');
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
   it('does not render a private route when identification is missing', async () => {
     mocks.load.mockResolvedValue(page());
     await load();

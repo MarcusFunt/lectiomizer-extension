@@ -6,6 +6,7 @@
 import { browser } from 'wxt/browser';
 import { compareAll, scheduleScope } from './changes.js';
 import { HISTORY_KEY, digestDue, inQuietHours, isCheckDue, loadHistory, loadPrefs, typeEnabled, typeOfKind, updateHistory, type AccountState, type Notice, type NoticeKind, type SyncPrefs } from './store';
+import { assertCurrentLease } from '../lectio/device-account';
 import { getItem } from '../storage';
 import { isMobile } from '../platform';
 import { syncToGoogle } from './calendar';
@@ -65,6 +66,7 @@ async function runCheckOnce(read: Reader, { force = false, onOpen = false } = {}
     await setStatus(undefined, { state: 'error', checkedAt: now, login: !!login, message: login ? 'Log ind på Lectio for at tjekke for nyt.' : result.error });
     return { ok: false, message: result.error };
   }
+  await assertCurrentLease(result.lease);
   const scope: string | null = scheduleScope(result.context);
   if (!scope) return { ok: false, message: 'Ukendt Lectio-konto' };
   const weeks = result.weeks.filter((w) => !w.error);
@@ -93,10 +95,11 @@ async function runCheckOnce(read: Reader, { force = false, onOpen = false } = {}
       result: (value.messages || []).filter((m) => !before.has(m.id) && !m.read) as Notice[],
     };
   });
+  await assertCurrentLease(result.lease);
   await notify(fresh, prefs, now);
   await updateBadge();
-  if (prefs.connected && weeks.length) await syncToGoogle(weeks, now, result.feeds.assignments);
-  if ((await loadFeed()).enabled) await syncFeed(result.weeks, now, result.feeds.assignments);
+  if (prefs.connected && weeks.length) await syncToGoogle(weeks, now, result.feeds.assignments, result.lease);
+  if ((await loadFeed()).enabled) await syncFeed(result.weeks, now, result.feeds.assignments, { lease: result.lease });
   return { ok: true, new: fresh.length };
 }
 

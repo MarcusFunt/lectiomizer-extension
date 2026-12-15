@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/states';
 import { cn } from '@/lib/cn';
-import { isMobile } from '@/lib/platform';
+import { isMobile, shortcut } from '@/lib/platform';
 import { fieldName, keyOf, read, recipientSources, useCompose, useDirectory, useSendMessage } from './data';
 import { fold, searchDirectory, withSignature } from './model';
 import { useDraft } from './drafts';
@@ -537,7 +537,7 @@ function ComposeForm({
             </label>
           )}
           <span className="flex-1" />
-          <span className="hidden text-[11.5px] text-fg-subtle sm:inline mobile:hidden">⌘/Ctrl + Enter sender</span>
+          <span className="hidden text-[11.5px] text-fg-subtle sm:inline mobile:hidden">{shortcut('Enter')} sender</span>
           <TemplateMenu body={body} onInsert={insert} disabled={sending} />
           <Button
             type="button"

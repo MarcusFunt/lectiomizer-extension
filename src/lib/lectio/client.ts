@@ -4,6 +4,10 @@
 // event target a button or link would have used.
 import { isMobile } from '../platform';
 import { createPageLocks } from './page-lock';
+import { accountIsolationEnabled } from '../storage';
+import { verifiedStudent } from './student-identity';
+import { assertCurrentLease, bindOwner, deviceLease, DeviceAccountError, invalidateOwner } from './device-account';
+import type { AccountLease } from './account-model';
 
 export const ORIGIN = 'https://www.lectio.dk';
 const LECTIO_ORIGINS = new Set([ORIGIN, 'https://lectio.dk']);
@@ -38,7 +42,7 @@ export interface RawResponse {
 type Body = URLSearchParams | FormData;
 
 export interface Transport {
-  request(url: string, init?: { method?: 'GET' | 'POST'; body?: Body }): Promise<RawResponse>;
+  request(url: string, init?: { method?: 'GET' | 'POST'; body?: Body; lease?: AccountLease }): Promise<RawResponse>;
 }
 
 // ---------------------------------------------------------------- the session gate
@@ -57,7 +61,8 @@ const pageLocks = createPageLocks();
 const MIN_GAP_MS = 60;
 let nextStart = 0;
 async function waitTurn() {
-  const now = Date.now();
+  // Request spacing is elapsed time, not the device's adjustable wall clock.
+  const now = performance.now();
   const at = Math.max(now, nextStart);
   nextStart = at + MIN_GAP_MS;
   if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
@@ -76,9 +81,13 @@ export const setLectioHttp = (f: typeof fetch) => {
  * fetch() for anything on lectio.dk sent with the student's cookies. Use it
  * instead of fetch, so no request can start a sign-in race (see above).
  */
-export async function lectioFetch(url: string, init: RequestInit = {}): Promise<Response> {
+export async function lectioFetch(
+  url: string,
+  init: RequestInit = {},
+  lease?: AccountLease,
+): Promise<Response> {
   assertLectioDestination(url);
-  if (isMobile) return mobileFetch(url, init);
+  if (isMobile) return mobileFetch(url, init, lease);
 
   // Only queue one Web Lock per page at a time, so a whole background sync
   // can't get in front of a student opening a page. Also works as a local
@@ -88,6 +97,7 @@ export async function lectioFetch(url: string, init: RequestInit = {}): Promise<
     signal?.throwIfAborted();
     await waitTurn();
     const send = async () => {
+      if (lease) await assertCurrentLease(lease);
       signal?.throwIfAborted();
       // A caller can cancel a queued request or the download after headers.
       // Never interrupt a renewal in between: Lectio may already have used
@@ -119,7 +129,7 @@ function mobileSessionAlive() {
   return sessionAt > 0 && age >= 0 && age < SESSION_ALIVE_MS;
 }
 
-async function mobileFetch(url: string, init: RequestInit): Promise<Response> {
+async function mobileFetch(url: string, init: RequestInit, lease?: AccountLease): Promise<Response> {
   for (;;) {
     const mode = mobileSessionAlive() ? 'shared' : 'exclusive';
     const result = await pageLocks.request(SESSION_LOCK, { mode }, async () => {
@@ -129,6 +139,8 @@ async function mobileFetch(url: string, init: RequestInit): Promise<Response> {
       // The app may have slept or shown Lectio in the browser while we waited.
       init.signal?.throwIfAborted();
       if (mode === 'shared' && !mobileSessionAlive()) return null;
+      if (lease) await assertCurrentLease(lease);
+      init.signal?.throwIfAborted();
       const started = Date.now();
       const response = await (lectioHttp ?? fetch)(url, { credentials: 'include', ...init });
       if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400) || /\/login\w*\.aspx(?:[?#]|$)/i.test(response.url)) {
@@ -151,6 +163,7 @@ async function mobileFetch(url: string, init: RequestInit): Promise<Response> {
 export async function lectioAlone<T>(run: () => Promise<T>): Promise<T> {
   return pageLocks.request(SESSION_LOCK, { mode: 'exclusive' }, async () => {
     sessionAt = 0;
+    if (accountIsolationEnabled()) await invalidateOwner();
     return run();
   });
 }
@@ -165,7 +178,7 @@ export const extensionTransport: Transport = {
         body: init.body,
         cache: FORSIDE.test(url) ? 'no-store' : 'default',
         redirect: 'follow',
-      });
+      }, init.lease);
     } catch (error) {
       if (await loggedOut(url)) throw new NotLoggedInError();
       throw error;
@@ -246,6 +259,35 @@ export function isLoginPage(url: string, doc: Document): boolean {
   return !hasLogout && hasLoginForm;
 }
 
+export const usesAccountBoundary = () => accountIsolationEnabled() && transport === extensionTransport;
+const schoolOf = (value: string) => new URL(value).pathname.match(/^\/lectio\/(\d+)\//i)?.[1];
+const pageLeases = new WeakMap<Document, AccountLease>();
+export const documentLease = (doc: Document) => pageLeases.get(doc);
+
+/** A fresh proof before a mutation or a result leaves the application. Neither an unowned page nor a background process may enroll. */
+export async function freshLectioOwner(school: string, expected?: AccountLease | null): Promise<AccountLease | null> {
+  if (!usesAccountBoundary()) return null;
+  const lease = expected === undefined ? await deviceLease() : expected;
+  await assertCurrentLease(lease);
+  if (!lease || lease.school !== school) throw new DeviceAccountError(true);
+  const home = ORIGIN + '/lectio/' + school + '/forside.aspx';
+  try {
+    const response = await lectioFetch(home, { cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(12_000) });
+    if (response.status === 401 || response.status === 403 || response.type === 'opaqueredirect' ||
+        (response.status >= 300 && response.status < 400)) throw new NotLoggedInError();
+    if (!response.ok) throw new LectioHttpError(response.status);
+    if (response.url !== home) throw new DeviceAccountError();
+    const doc = parseDocument(await response.text(), response.url);
+    if (isLoginPage(response.url, doc)) throw new NotLoggedInError();
+    const student = verifiedStudent(doc);
+    if (!student) throw new DeviceAccountError();
+    return await bindOwner({ school, student }, false, lease);
+  } catch (error) {
+    if (error instanceof NotLoggedInError || error instanceof DeviceAccountError) await invalidateOwner(lease);
+    throw error;
+  }
+}
+
 /** Called with every Lectio page we load (e.g. to notice the school year changing). */
 const pageListeners = new Set<(doc: Document) => void>();
 export function onPageLoaded(listener: (doc: Document) => void): () => void {
@@ -253,11 +295,31 @@ export function onPageLoaded(listener: (doc: Document) => void): () => void {
   return () => pageListeners.delete(listener);
 }
 
-async function load(url: string, init?: { method?: 'GET' | 'POST'; body?: Body }): Promise<Document> {
-  const res = await transport.request(url, init);
+async function load(url: string, init?: { method?: 'GET' | 'POST'; body?: Body; lease?: AccountLease }): Promise<Document> {
+  const owned = usesAccountBoundary();
+  const lease = owned ? await deviceLease() : null;
+  const home = FORSIDE.test(url);
+  if (owned && init?.lease) await assertCurrentLease(init.lease);
+  if (owned && !home && (!lease?.active || lease.school !== schoolOf(url))) throw new DeviceAccountError();
+  const res = await transport.request(url, lease ? { ...init, lease: init?.lease ?? lease } : init).catch(async (error: unknown) => {
+    if (owned && error instanceof NotLoggedInError) await invalidateOwner(lease);
+    throw error;
+  });
   if (res.status >= 400) throw new LectioHttpError(res.status);
   const doc = parseDocument(res.html, res.url);
-  if (isLoginPage(res.url, doc)) throw new NotLoggedInError();
+  if (isLoginPage(res.url, doc)) {
+    if (owned) await invalidateOwner(lease);
+    throw new NotLoggedInError();
+  }
+  if (owned && !home && lease) {
+    await assertCurrentLease(lease);
+    const student = verifiedStudent(doc);
+    if (schoolOf(res.url) !== lease.school || (student && student !== lease.student)) {
+      await invalidateOwner(lease);
+      throw new DeviceAccountError(true);
+    }
+    pageLeases.set(doc, lease);
+  }
   for (const listener of pageListeners) {
     try {
       listener(doc);
@@ -274,13 +336,18 @@ async function load(url: string, init?: { method?: 'GET' | 'POST'; body?: Body }
  * the real type themselves.
  */
 export async function fetchFile(url: string, signal?: AbortSignal): Promise<Blob> {
+  const owned = usesAccountBoundary();
+  const lease = owned ? await deviceLease() : null;
+  if (owned && (!lease?.active || lease.school !== schoolOf(url))) throw new DeviceAccountError();
   const response = isFixtureMode()
     ? await fetch(`/__lectio?url=${encodeURIComponent(url)}`, { signal })
-    : await lectioFetch(url, { redirect: 'follow', signal });
+    : await lectioFetch(url, { redirect: 'follow', signal }, lease ?? undefined);
   if (response.status >= 400) throw new LectioHttpError(response.status);
   // A logged-out request lands on Lectio's (HTML) login page instead of the file.
   if (/\/login\w*\.aspx$/i.test(new URL(response.url || url).pathname)) throw new NotLoggedInError();
-  return response.blob();
+  const blob = await response.blob();
+  if (owned) await assertCurrentLease(lease);
+  return blob;
 }
 
 export function absolute(pathOrUrl: string, base: string): string {
@@ -382,7 +449,7 @@ export async function postback(doc: Document, options: PostbackOptions): Promise
   }
   const action = new URL(form.getAttribute('action') || doc.URL, doc.URL).href;
   assertLectioDestination(action);
-  const schoolOf = (value: string) => new URL(value).pathname.match(/^\/lectio\/(\d+)\//i)?.[1];
+
   if (!schoolOf(doc.URL) || schoolOf(doc.URL) !== schoolOf(action)) throw new Error('Formularen tilhører ikke denne skole.');
   let body: Body;
   if (options.files?.length) {
@@ -392,6 +459,11 @@ export async function postback(doc: Document, options: PostbackOptions): Promise
   } else {
     body = new URLSearchParams();
     for (const [k, values] of entries) for (const v of values) body.append(k, v);
+  }
+  if (usesAccountBoundary()) {
+    const lease = documentLease(doc);
+    await assertCurrentLease(lease);
+    await freshLectioOwner(schoolOf(action)!, lease);
   }
   return load(action, { method: 'POST', body });
 }
@@ -414,7 +486,8 @@ export async function uploadEditorFile(schoolId: string, file: File): Promise<Up
   if (isFixtureMode()) return { url: URL.createObjectURL(file), fileName: file.name };
   const body = new FormData();
   body.append('upload', file, file.name);
-  const res = await transport.request(`${ORIGIN}/lectio/${schoolId}/lcutil/editorapi.api/posteditorfile`, { method: 'POST', body });
+  const lease = await freshLectioOwner(schoolId);
+  const res = await transport.request(`${ORIGIN}/lectio/${schoolId}/lcutil/editorapi.api/posteditorfile`, { method: 'POST', body, ...(lease ? { lease } : {}) });
   if (/login|nemlog-in|unilogin/i.test(new URL(res.url).pathname + new URL(res.url).hostname)) throw new NotLoggedInError();
   if (res.status >= 400) throw new LectioHttpError(res.status);
   let json: { uploaded?: number; url?: string; fileName?: string; error?: { message?: string } };
@@ -442,7 +515,8 @@ export async function uploadDocument(pageUrl: string, file: File): Promise<strin
   if (!school) throw new Error('Kunne ikke finde skolen i Lectio-adressen');
   const body = new FormData();
   body.append('file', file, file.name);
-  const res = await transport.request(`${school}/dokumentupload.aspx`, { method: 'POST', body });
+  const lease = await freshLectioOwner(schoolOf(pageUrl) || '');
+  const res = await transport.request(`${school}/dokumentupload.aspx`, { method: 'POST', body, ...(lease ? { lease } : {}) });
   const landed = new URL(res.url);
   if (/login|nemlog-in|unilogin|mitid/i.test(landed.pathname + landed.hostname)) throw new NotLoggedInError();
   if (res.status === 413) throw new Error(`${file.name} er for stor til Lectio`);

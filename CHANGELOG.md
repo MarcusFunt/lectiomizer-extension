@@ -5,6 +5,13 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.4.5
+
+- Du kan nu vælge en dato i kalenderen og hoppe direkte til den i skemaet på både computer og mobil.
+- Ikonet i browserfanen følger nu din valgte accentfarve.
+- Genvejene til søgning, beskeder og feedback vises nu med ⌘ på Mac og Ctrl på Windows og Linux.
+- I Firefox kan du nu bruge tastaturgenvejene til fed og kursiv, når du skriver feedback.
+
 ## 2.4.4
 
 - Du kan nu søge efter fag og hold under Opgaver og se, hvor mange opgaver hvert hold har i den valgte fane.

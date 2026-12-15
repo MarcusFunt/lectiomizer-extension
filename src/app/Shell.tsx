@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useIsFetching } from '@tanstack/react-query';
 import { ChevronDown, ExternalLink, House, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, SunMoon, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { shortcut } from '@/lib/platform';
 import { useSettings } from '@/lib/settings';
 import { originalLectioUrl } from '@/lib/takeover';
 import { Button } from '@/components/ui/button';
@@ -225,7 +226,7 @@ export function Shell({ children }: { children?: ReactNode }) {
             {!collapsed && (
               <>
                 <span className="flex-1 text-left">Søg…</span>
-                <kbd className="rounded border border-border bg-surface-2 px-1.5 font-sans text-[11px] text-fg-subtle">⌘K</kbd>
+                <kbd className="rounded border border-border bg-surface-2 px-1.5 font-sans text-[11px] text-fg-subtle">{shortcut('K')}</kbd>
               </>
             )}
           </button>

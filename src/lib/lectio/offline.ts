@@ -82,8 +82,9 @@ export function hash(value: string): string {
  */
 export function planSave(index: SavedIndex, entry: SavedEntry, owner: string | null, limits = LIMITS): { index: SavedIndex; drop: string[]; write: boolean } {
   const drop: string[] = [];
+  if (!owner) return { index, drop, write: false };
   let entries = index.entries;
-  if (owner && index.owner && owner !== index.owner) {
+  if (!index.owner || owner !== index.owner) {
     drop.push(...entries.map((e) => e.key));
     entries = [];
   }

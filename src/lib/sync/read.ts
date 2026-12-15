@@ -2,11 +2,12 @@
 // the coming schedule weeks, and the message/assignment (+ grade/absence) feeds. Needs a DOM
 // (DOMParser), so on Chrome it runs in the offscreen document and on Firefox
 // directly in the background page. Returns plain, serialisable data.
-import { ORIGIN, getPage } from '../lectio/client';
+import { ORIGIN, getPage, freshLectioOwner } from '../lectio/client';
 import { readMe } from '../lectio/readers/thread.js';
 import { readSchedule, weekUrl, weeksFrom } from '../lectio/readers/schedule.js';
 import { assertAccount, readFeeds } from './feeds.js';
 import { PastTermError, isPastTerm, readTerm, schoolYearOf } from '../lectio/term';
+import type { AccountLease } from '../lectio/account-model';
 import type { FeedItem, Lesson } from './store';
 
 export interface Context {
@@ -20,6 +21,7 @@ export interface Week {
 }
 export interface LectioRead {
   context: Context;
+  lease?: AccountLease;
   weeks: Week[];
   /** null: the page couldn't be read. undefined: not asked for (that notice type is off). */
   feeds: { lectioMessages: FeedItem[] | null; assignments: FeedItem[] | null; grades?: FeedItem[] | null; absence?: FeedItem[] | null };
@@ -75,9 +77,11 @@ async function assertCurrentTerm(home: Document, context: Context, now: Date) {
 
 /** Throws NotLoggedInError when the Lectio session has expired, PastTermError when it shows an earlier school year. */
 export async function readLectio({ schoolId, weekCount, now = Date.now(), grades = false, absence = false }: { schoolId: string; weekCount: number; now?: number } & ReadExtras): Promise<LectioRead> {
+  const lease = await freshLectioOwner(schoolId);
   const home = await getPage(`${ORIGIN}/lectio/${schoolId}/forside.aspx`);
   const context = accountContext(home, schoolId);
   if (!context) throw new Error('Kunne ikke se, hvem der er logget ind på Lectio');
+  if (lease && context.accountId !== 'S' + lease.student) throw new Error('Lectio-kontoen er ændret.');
   await assertCurrentTerm(home, context, new Date(now));
   // Forside's greyed-out menu can't be trusted to tell the year apart, and the
   // year can be switched while we read. Skema and Opgaver have the usable menu,
@@ -96,5 +100,6 @@ export async function readLectio({ schoolId, weekCount, now = Date.now(), grades
     readFeeds(context, (url: string) => (/\/forside\.aspx$/i.test(new URL(url).pathname) ? Promise.resolve(home) : load(url)), { grades, absence }),
   ]);
   if (past !== null) throw new PastTermError(past);
-  return { context, weeks, feeds };
+  await freshLectioOwner(schoolId, lease);
+  return { context, weeks, feeds, ...(lease ? { lease } : {}) };
 }

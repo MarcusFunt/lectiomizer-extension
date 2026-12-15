@@ -3,7 +3,9 @@
 // long-polls it for tool calls, runs them with the student's Lectio session
 // and posts the results back. Only while the student has turned it on in
 // Indstillinger, and only for a server that knows the pairing token.
-import { getItem, setItem } from '../storage';
+import { assertCurrentLease, deviceLease } from '../lectio/device-account';
+import type { AccountLease } from '../lectio/account-model';
+import { accountIsolationEnabled, getItem, setItem } from '../storage';
 
 export const BRIDGE_KEY = 'mcpBridge';
 export const BRIDGE_STATUS_KEY = 'mcpBridgeStatus';
@@ -65,6 +67,12 @@ export function startBridge(run: BridgeRunner): Promise<void> {
   return running;
 }
 
+async function currentBridge(prefs: BridgePrefs, lease: AccountLease | null) {
+  try { await assertCurrentLease(lease); } catch { return false; }
+  const next = await loadBridge();
+  return next.enabled && next.token === prefs.token && next.port === prefs.port;
+}
+
 async function loop(run: BridgeRunner) {
   let failures = 0;
   for (;;) {
@@ -73,6 +81,8 @@ async function loop(run: BridgeRunner) {
       await setStatus({ state: 'off', message: '' });
       return;
     }
+    const lease = accountIsolationEnabled() ? await deviceLease() : null;
+    if (accountIsolationEnabled() && !lease?.active) return;
     const base = `http://127.0.0.1:${prefs.port || DEFAULT_PORT}`;
     const headers = { Authorization: `Bearer ${prefs.token}` };
     // Any extension API call counts as activity, so Chrome and Firefox keep the background alive while connected.
@@ -88,6 +98,7 @@ async function loop(run: BridgeRunner) {
       await sleep(3000);
       continue;
     }
+    if (!(await currentBridge(prefs, lease))) continue;
     if (response.status === 401 || response.status === 403) {
       await setStatus({ state: 'waiting', message: 'MCP-serveren afviste nøglen. Tjek LECTIOMIZER_TOKEN.' });
       return;
@@ -106,17 +117,19 @@ async function loop(run: BridgeRunner) {
       continue;
     }
     // Calls run side by side; a slow document download shouldn't hold up the next question.
-    handle(base, headers, call, run);
+    if (!(await currentBridge(prefs, lease))) continue;
+    void handle(base, headers, prefs, lease, call, run).catch(() => {});
   }
 }
 
-async function handle(base: string, headers: Record<string, string>, call: BridgeCall, run: BridgeRunner) {
+async function handle(base: string, headers: Record<string, string>, prefs: BridgePrefs, lease: AccountLease | null, call: BridgeCall, run: BridgeRunner) {
   let result: any;
   try {
     result = await run(call);
   } catch (error) {
     result = { ok: false, text: `Fejl: ${(error as Error)?.message || error}`, label: 'Fejl' };
   }
+  if (!(await currentBridge(prefs, lease))) return;
   await setStatus({ calls: (status.calls || 0) + 1, lastCall: { name: call.name, at: Date.now(), ok: !!result?.ok } });
   try {
     await fetch(`${base}/bridge/result`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: call.id, result }) });

@@ -6,6 +6,8 @@
 // Two random secrets live in storage.local: `token`, which is the link (the server derives the
 // row id and the encryption key from it and never stores it), and `write`, which only this
 // browser knows and which is needed to change or delete the feed.
+import { assertCurrentLease } from '../lectio/device-account';
+import type { AccountLease } from '../lectio/account-model';
 import { getItem, setItem } from '../storage';
 import { http } from '../http';
 import { VOTES_API } from '../votes-host';
@@ -24,6 +26,7 @@ const REFRESH_MS = 24 * 3_600_000;
 
 export interface FeedPrefs {
   enabled: boolean;
+  revocationPending?: boolean;
   token: string;
   write: string;
 }
@@ -132,7 +135,7 @@ const serial = <T>(fn: () => Promise<T>): Promise<T> => {
 };
 
 /** Upload the calendar from a background check's read. `force` uploads even when nothing changed. */
-export function syncFeed(weeks: Week[], now = Date.now(), assignments?: unknown, { force = false } = {}) {
+export function syncFeed(weeks: Week[], now = Date.now(), assignments?: unknown, { force = false, lease }: { force?: boolean; lease?: AccountLease } = {}) {
   return serial(async () => {
     const feed = await loadFeed();
     if (!feed.enabled || !feed.token || !feed.write) return { ok: false };
@@ -154,7 +157,9 @@ export function syncFeed(weeks: Week[], now = Date.now(), assignments?: unknown,
     if (!force && status.hash === built.hash && status.state === 'ok' && Date.now() - (status.syncedAt ?? 0) < REFRESH_MS) return { ok: true, skipped: true };
     await saveFeedStatus({ state: 'syncing', message: '' });
     try {
+      await assertCurrentLease(lease);
       await call('PUT', { token: feed.token, write: feed.write, ics: built.ics });
+      await assertCurrentLease(lease);
       // The link may have been turned off or renewed while uploading.
       const after = await loadFeed();
       if (after.token !== feed.token || !after.enabled) return { ok: false };
@@ -178,6 +183,7 @@ export async function feedReadFailed(message: string) {
 export function enableFeed() {
   return serial(async () => {
     const feed = await loadFeed();
+    if (feed.revocationPending) return { ok: false, message: 'Det gamle kalenderlink skal slettes først.' };
     const next = feed.token && feed.write ? { ...feed, enabled: true } : { enabled: true, token: newSecret(), write: newSecret() };
     await setItem(FEED_KEY, next);
     await setItem(FEED_STATUS_KEY, { state: 'syncing', message: '' } satisfies FeedStatus);
@@ -190,11 +196,13 @@ export function disableFeed({ renew = false } = {}) {
   return serial(async () => {
     const feed = await loadFeed();
     if (feed.token && feed.write) {
+      await setItem(FEED_KEY, { ...feed, enabled: false, revocationPending: true });
       try {
         await call('DELETE', { token: feed.token, write: feed.write });
-      } catch (error) {
-        // Forget it anyway: the server deletes feeds nobody refreshes after 30 days.
-        console.warn('Lectiomizer: kunne ikke slette kalenderen på serveren', error);
+      } catch {
+        const message = 'Det gamle kalenderlink er ikke slettet på serveren. Forsøg igen.';
+        await saveFeedStatus({ state: 'error', message });
+        return { ok: false, message };
       }
     }
     await setItem(FEED_KEY, renew ? { enabled: true, token: newSecret(), write: newSecret() } : { enabled: false, token: '', write: '' });

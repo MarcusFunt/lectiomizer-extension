@@ -22,8 +22,8 @@ export function schedulePage(lessons = weekLessons, { duplicate = true } = {}) {
   const days = ['Mandag (5/10)', 'Tirsdag (6/10)', 'Onsdag (7/10)', 'Torsdag (8/10)', 'Fredag (9/10)'];
   const cells = days.map((_, day) => {
     const own = lessons.filter(l => l[0] === day).map(brick).join('');
-    // Lectio sometimes renders the same brick twice; a note without a tooltip is not a lesson.
-    const extra = day === 0 && duplicate && own ? brick(lessons[0]) : day === 3 ? '<div class="s2skemabrik s2bgbox s2normal">Lektiecafé</div>' : '';
+    // Lectio sometimes renders the same brick twice; a marked day note is not a lesson.
+    const extra = day === 0 && duplicate && own ? brick(lessons[0]) : day === 3 ? '<div class="s2skemabrik s2bgbox s2normal s2dagsbemaerkning" data-tooltip="Lektiecafé&#10;8/10-2026 10:00 til 11:00">Lektiecafé</div>' : '';
     return `<td><div class="s2skemabrikcontainer lec-context-menu-instance" style="position:relative;width:14.909em;height:30em">${own}${extra}</div></td>`;
   }).join('');
   return `<div class="grid-area-skema"><table class="s2skema"><tbody><tr><td colspan="6">Uge 41 - 2026</td></tr><tr><td>Tid</td>${days.map(d => `<td>${d}</td>`).join('')}</tr><tr><td class="s2infoHeader"></td>${days.map(() => '<td class="s2infoHeader"></td>').join('')}</tr><tr><td></td>${cells}</tr></tbody></table></div>`;

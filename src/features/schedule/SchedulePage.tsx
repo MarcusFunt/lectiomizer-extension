@@ -11,6 +11,7 @@ import { readDayNotes, readSchedule } from '@/lib/lectio/readers/schedule.js';
 import { Page, PageHeader, usePageBar } from '@/components/ui/page';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { canUseScheduleShortcut } from './schedule-shortcuts';
 import { CalendarPopover, parseDay } from '@/components/ui/date-picker';
 import { Card } from '@/components/ui/card';
 import { EmptyState, ErrorState } from '@/components/ui/states';
@@ -162,8 +163,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
   useEffect(() => {
     if (!keys) return;
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable) return;
+      if (!canUseScheduleShortcut(e)) return;
       if (e.key === 'ArrowLeft') go(-1);
       else if (e.key === 'ArrowRight') go(1);
       else if (e.key === 't' || e.key === 'T') goToday();

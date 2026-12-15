@@ -12,7 +12,8 @@
 // sign-in is shown in its in-app browser and the callback is caught there
 // (signInThrough, called from src/mobile/service.ts).
 import { loadAccount, saveAccount, hasChatPermissions } from './account';
-import { extApi } from '../storage';
+import { assertCurrentLease, deviceLease } from '../lectio/device-account';
+import { extApi, accountIsolationEnabled, getItem, setItem } from '../storage';
 import {
   PLAN_SCOPE,
   ChatGPTError,
@@ -61,8 +62,29 @@ interface Attempt {
   tabId: number | null;
 }
 
-const loadRegistration = async (): Promise<Registration> => (await api().storage.local.get(REGISTRATION))[REGISTRATION] || {};
-const saveRegistration = (registration: Registration) => api().storage.local.set({ [REGISTRATION]: registration });
+const loadRegistration = async (): Promise<Registration> => accountIsolationEnabled()
+  ? getItem(REGISTRATION, {}) : (await api().storage.local.get(REGISTRATION))[REGISTRATION] || {};
+const saveRegistration = (registration: Registration) => accountIsolationEnabled()
+  ? setItem(REGISTRATION, registration) : api().storage.local.set({ [REGISTRATION]: registration });
+
+async function ephemeralKey(key: string) {
+  if (!accountIsolationEnabled()) return key;
+  const lease = await deviceLease();
+  await assertCurrentLease(lease);
+  return key + ':' + lease!.revision;
+}
+async function sessionGet(key: string) {
+  const name = await ephemeralKey(key);
+  return (await api().storage.session.get(name))[name];
+}
+async function sessionSet(key: string, value: unknown) {
+  const name = await ephemeralKey(key);
+  return api().storage.session.set({ [name]: value });
+}
+async function sessionRemove(key: string) {
+  const name = await ephemeralKey(key);
+  return api().storage.session.remove(name);
+}
 
 async function hostId(): Promise<string> {
   const { [HOST]: saved } = await api().storage.local.get(HOST);
@@ -73,11 +95,11 @@ async function hostId(): Promise<string> {
 }
 
 async function loadAttempts(): Promise<Record<string, Attempt>> {
-  const { [PENDING]: attempts = {} } = await api().storage.session.get(PENDING);
+  const attempts = (await sessionGet(PENDING)) || {};
   const now = Date.now();
   return Object.fromEntries(Object.entries(attempts as Record<string, Attempt>).filter(([, a]) => now - a.startedAt < ATTEMPT_TTL));
 }
-const saveAttempts = (attempts: Record<string, Attempt>) => api().storage.session.set({ [PENDING]: attempts });
+const saveAttempts = (attempts: Record<string, Attempt>) => sessionSet(PENDING, attempts);
 
 /** A new attempt and the address at OpenAI that starts it, or why it can't start. */
 async function begin({ openerTabId = null, consent = false }: { openerTabId?: number | null; consent?: boolean }): Promise<{ attempt: Attempt; href: string } | { ok: false; message: string }> {
@@ -144,7 +166,7 @@ export async function signInThrough(show: (href: string, redirectUri: string) =>
 
 export async function cancelSignIn() {
   const attempts = await loadAttempts();
-  await api().storage.session.remove(PENDING);
+  await sessionRemove(PENDING);
   await saveAccount({ pending: false });
   for (const attempt of Object.values(attempts)) if (attempt.tabId != null) api().tabs.remove(attempt.tabId).catch(() => {});
   return { ok: true };
@@ -162,7 +184,7 @@ async function finishSignIn(url: string, attempt: Attempt) {
       throw new ChatGPTError('Du loggede ind med en anden ChatGPT-konto. Prøv igen for at bruge den.');
     }
     await saveRegistration({ clientId, subject: claims.sub, email: claims.email || '', idToken: tokens.id_token, refreshToken: tokens.refresh_token || '', scopes: tokens.scopes });
-    await api().storage.session.set({ [ACCESS]: { token: tokens.access_token, expiresAt: tokens.expiresAt } });
+    await sessionSet(ACCESS, { token: tokens.access_token, expiresAt: tokens.expiresAt });
     const planEnabled = tokens.scopes.includes(PLAN_SCOPE);
     let models: Awaited<ReturnType<typeof listModels>> = [];
     let message = '';
@@ -174,7 +196,7 @@ async function finishSignIn(url: string, attempt: Attempt) {
       }
     }
     await saveAccount({ connected: true, email: claims.email || '', planEnabled, models, modelsAt: models.length ? Date.now() : 0, reconnect: false, pending: false, message });
-    await api().storage.session.remove(PENDING);
+    await sessionRemove(PENDING);
     return { ok: true };
   } catch (error: any) {
     if (error instanceof ChatGPTError && (error as any).code === 'invalid_client') await saveRegistration({});
@@ -236,20 +258,22 @@ export async function onTabRemoved(tabId: number) {
 // each one rotates the refresh token.
 let refreshing: Promise<string> | null = null;
 export async function accessToken({ force = false } = {}): Promise<string> {
-  const { [ACCESS]: access } = await api().storage.session.get(ACCESS);
+  const access = await sessionGet(ACCESS);
   if (!force && access && access.expiresAt - 120_000 > Date.now()) return access.token;
+  const lease = accountIsolationEnabled() ? await deviceLease() : null;
   refreshing ??= (async () => {
     const registration = await loadRegistration();
     if (!registration.refreshToken) throw new ChatGPTError('Log ind med ChatGPT.', { kind: 'reconnect' });
     try {
       const tokens = await refreshTokens({ clientId: registration.clientId, refreshToken: registration.refreshToken });
+      await assertCurrentLease(lease);
       await saveRegistration({
         ...registration,
         refreshToken: tokens.refresh_token || registration.refreshToken,
         idToken: tokens.id_token || registration.idToken,
         scopes: tokens.scopes.length ? tokens.scopes : registration.scopes,
       });
-      await api().storage.session.set({ [ACCESS]: { token: tokens.access_token, expiresAt: tokens.expiresAt } });
+      await sessionSet(ACCESS, { token: tokens.access_token, expiresAt: tokens.expiresAt });
       return tokens.access_token as string;
     } catch (error: any) {
       if (error.kind === 'reconnect') await signedOut('Din ChatGPT-adgang er udløbet. Log ind igen.');
@@ -258,7 +282,9 @@ export async function accessToken({ force = false } = {}): Promise<string> {
   })().finally(() => {
     refreshing = null;
   });
-  return refreshing;
+  const token = await refreshing;
+  await assertCurrentLease(lease);
+  return token;
 }
 
 /** For the app's chat: { ok, token } or { ok: false, kind, message }. */
@@ -275,7 +301,7 @@ export async function tokenForApp(force: boolean) {
 export async function signedOut(message: string) {
   const registration = await loadRegistration();
   await saveRegistration({ clientId: registration.clientId, subject: registration.subject, email: registration.email });
-  await api().storage.session.remove(ACCESS);
+  await sessionRemove(ACCESS);
   await saveAccount({ connected: false, planEnabled: false, reconnect: !!message, message: message || '' });
   return { ok: true };
 }

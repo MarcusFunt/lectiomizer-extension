@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ settings: vi.fn(), due: vi.fn() }));
 vi.mock('wxt/browser', () => ({ browser: {} }));
-vi.mock('@/lib/storage', () => ({ getItem: mocks.settings }));
+vi.mock('@/lib/storage', () => ({ accountIsolationEnabled: () => false,  getItem: mocks.settings }));
 vi.mock('@/lib/sync/store', () => ({
   loadPrefs: async () => ({ weeks: 4 }),
   loadHistory: async () => ({ accounts: {} }),

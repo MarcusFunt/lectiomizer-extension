@@ -3,6 +3,7 @@
 // server hashes them at once. On by default, but nothing is sent until the
 // browser has granted the host permission, which is asked for in a click.
 import { extApi, isExtension } from './storage';
+import { freshLectioOwner } from './lectio/client';
 import { http } from './http';
 import { isMobile } from './platform';
 import { turnstileToken } from './turnstile';
@@ -90,12 +91,23 @@ async function call(method: 'PUT' | 'POST', path: string, body: object, headers?
 }
 
 /** POST, so the ids never end up in a URL. */
-export const fetchTally = (ids: VoteIds) => call('POST', '/v1/tally', idsBody(ids));
+async function ratingOwner(schoolId: string, studentId: string) {
+  const lease = await freshLectioOwner(schoolId);
+  if (lease && lease.student !== studentId) throw new Error('Afviste bedømmelse for en anden elev.');
+  return lease;
+}
+export async function fetchTally(ids: VoteIds) {
+  const lease = await ratingOwner(ids.schoolId, ids.studentId);
+  const result = await call('POST', '/v1/tally', idsBody(ids));
+  await freshLectioOwner(ids.schoolId, lease);
+  return result;
+}
 /** Most teachers per fetchTallies call (the server's limit). */
 export const TALLIES_PER_CALL = 48;
 
 /** Several teachers' (or rooms') tallies in one call (the lists), keyed by id. Malformed answers are left out. */
 export async function fetchTallies({ schoolId, studentId, kind }: Omit<VoteIds, 'teacherId'>, teacherIds: string[]): Promise<Record<string, Tally>> {
+  const lease = await ratingOwner(schoolId, studentId);
   const response = await request('POST', '/v1/tallies', kind === 'room' ? { schoolId, studentId, roomIds: teacherIds } : { schoolId, studentId, teacherIds });
   const json = (await response.json().catch(() => null)) as { tallies?: Record<string, unknown> } | null;
   if (!response.ok || !json?.tallies || typeof json.tallies !== 'object') throw new Error(`Bedømmelser: ${response.status}`);
@@ -104,6 +116,7 @@ export async function fetchTallies({ schoolId, studentId, kind }: Omit<VoteIds, 
     const tally = parseTally(json.tallies[id]);
     if (tally) out[id] = tally;
   }
+  await freshLectioOwner(schoolId, lease);
   return out;
 }
 
@@ -145,11 +158,15 @@ function getSession(): Promise<string | null> {
 
 /** 0 removes the vote. Answers with the new tally. Asks Turnstile for a new session once if the server turns the old one away. */
 export async function castVote(ids: VoteIds, value: VoteValue): Promise<Tally> {
+  const lease = await ratingOwner(ids.schoolId, ids.studentId);
   const body = { ...idsBody(ids), value };
   for (let attempt = 0; ; attempt++) {
     const sent = await getSession();
     try {
-      return await call('PUT', '/v1/vote', body, sent ? { [SESSION_HEADER]: sent } : {});
+      await freshLectioOwner(ids.schoolId, lease);
+      const result = await call('PUT', '/v1/vote', body, sent ? { [SESSION_HEADER]: sent } : {});
+      await freshLectioOwner(ids.schoolId, lease);
+      return result;
     } catch (error) {
       if (attempt || !(error instanceof SessionError)) throw error;
       session = null;

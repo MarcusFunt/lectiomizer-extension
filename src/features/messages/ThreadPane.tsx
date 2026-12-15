@@ -44,6 +44,7 @@ import { embedsIn } from '@/components/embeds';
 import { EmbedView } from '@/components/LinkEmbeds';
 import { Person as PersonLink } from '@/features/people/PersonPopover';
 import { HoldLink } from '@/features/groups/HoldLink';
+import { shortcut } from '@/lib/platform';
 
 const MENU_ICONS: Record<string, typeof Pencil> = {
   edit: Pencil,
@@ -215,7 +216,7 @@ function EditBubble({
       </div>
       {error && <InlineError className="w-full">{error}</InlineError>}
       <div className="flex items-center gap-2">
-        <span className="hidden text-[11.5px] text-fg-subtle sm:inline mobile:hidden">Esc annullerer · ⌘/Ctrl+Enter gemmer</span>
+        <span className="hidden text-[11.5px] text-fg-subtle sm:inline mobile:hidden">Esc annullerer · {shortcut('Enter')} gemmer</span>
         <Button variant="ghost" size="sm" onClick={onCancel} disabled={saving}>
           Annuller
         </Button>

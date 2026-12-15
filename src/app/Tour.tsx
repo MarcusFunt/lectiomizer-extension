@@ -13,8 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { ACCENTS } from '@/features/settings/AppearanceSettings';
 import { cn } from '@/lib/cn';
+import { isMac } from '@/lib/platform';
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const MOD = isMac ? '⌘' : 'Ctrl';
 
 function Kbd({ children }: { children: ReactNode }) {

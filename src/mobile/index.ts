@@ -11,7 +11,7 @@
 import { extensionTransport, lectioFetch, setLectioHttp, setTransport } from '@/lib/lectio/client';
 import { setHttp } from '@/lib/http';
 import { isLiveMobile, setPlatformHost } from '@/lib/platform';
-import { setStorageBackend } from '@/lib/storage';
+import { enableAccountIsolation, setStorageBackend } from '@/lib/storage';
 import { createHost } from './host';
 import { createAppFetch, lectioNativeFetch } from './http';
 import { handleLinks } from './links';
@@ -28,6 +28,7 @@ export async function initMobile(): Promise<void> {
   await storage.warm().catch((error) => console.warn('Lectiomizer: kunne ikke læse indstillingerne', error));
 
   if (isLiveMobile) {
+    enableAccountIsolation();
     // Lectio through the phone's HTTP client and cookie store, behind the same session
     // gate and login detection as the extension (extensionTransport → lectioFetch).
     setLectioHttp(lectioNativeFetch);
