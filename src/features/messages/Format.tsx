@@ -5,11 +5,9 @@ import { Popover } from 'radix-ui';
 import { Bold, Italic, Link2, Underline } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
-import { clearOfBars } from '@/lib/platform';
+import { clearOfBars, shortcut } from '@/lib/platform';
 import { insertLink, stripTags, toggleTag, type Edit, type FormatTag } from './bbcode';
 
-const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-const shortcut = (key: string) => (mac ? `⌘${key}` : `Ctrl+${key}`);
 
 export type Formatting = ReturnType<typeof useFormatting>;
 
