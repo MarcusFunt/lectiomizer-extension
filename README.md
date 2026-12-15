@@ -1,3 +1,9 @@
+> [!WARNING]
+> **Development build: not ready for everyday use or as a replacement for official Lectio.**
+> Use official Lectio for submissions, deadlines, and anything time-sensitive. Exam work belongs in the portal your school specifies. Automated checks use synthetic data; a non-graded live hand-in pilot and release verification are still outstanding. Do not enable automatic takeover or rely on reminders alone.
+>
+> **Udviklingsversion: ikke klar til daglig brug.** Brug officiel Lectio til afleveringer, frister og andre vigtige handlinger.
+
 > **Lectiomizer Personal is a modified, unofficial fork.** The original project is [Lectiomizer by Oscar Vejgaard](https://github.com/Turtlezztz/lectiomizer-extension). This fork changes session and data handling, adds a private guest view and submission checks, and uses separate personal build settings. Original distribution links below are for upstream, not these builds. See [LICENSE.md](LICENSE.md).
 
 <div align="center">
