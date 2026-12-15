@@ -79,7 +79,7 @@ export function useLectioPage<T>(path: string | null, read: (doc: Document) => T
       const owner = verified?.status === 'success' && verified.fetchStatus === 'idle' ? verified.data || null : null;
       const { doc, savedAt } = await fetchOrSaved(school, url!, owner);
       const current = queryClient.getQueryState<string>(key);
-      if (owner && (current?.status !== 'success' || current.data !== owner)) throw new NotLoggedInError();
+      if (owner && (current?.status !== 'success' || current.fetchStatus !== 'idle' || current.data !== owner)) throw new NotLoggedInError();
       const pageOwner = readElevId(doc);
       if (owner && pageOwner && pageOwner !== owner) throw new NotLoggedInError();
       const data = read(doc);
