@@ -12,9 +12,10 @@ export const TURNSTILE_ACTION = 'vote';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 /** off: no Turnstile. optional: a session is checked when sent (for testing and old extensions). required: no vote without one. */
-export type TurnstileMode = 'off' | 'optional' | 'required';
+export type TurnstileMode = 'off' | 'optional' | 'required' | 'unavailable';
 export const turnstileMode = (value: string | undefined, secret: string | undefined): TurnstileMode =>
-  !secret ? 'off' : value === 'required' ? 'required' : value === 'optional' ? 'optional' : 'off';
+  value === 'required' ? (secret?.trim() ? 'required' : 'unavailable')
+    : value === 'optional' && secret?.trim() ? 'optional' : 'off';
 
 const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 

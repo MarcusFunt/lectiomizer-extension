@@ -1,5 +1,6 @@
 // Guest deliberately does not import the app, its storage, the session keepalive,
 // or any background service. Only a verified split-incognito document calls it.
+import { verifiedStudent } from './lectio/student-identity';
 import { readAssignments } from './lectio/readers/assignments.js';
 import { readHomework } from './lectio/readers/homework.js';
 import { readSchedule } from './lectio/readers/schedule.js';
@@ -75,21 +76,6 @@ async function readHtml(url: URL, signal: AbortSignal, fetcher: typeof fetch, cr
   return parseInert(body, url.href);
 }
 
-function student(doc: Document): string | undefined {
-  const value = doc.querySelector('meta[name="msapplication-starturl"]')?.getAttribute('content');
-  if (!value) return undefined;
-  try {
-    const link = new URL(value, doc.URL);
-    const school = /^\/lectio\/\d+\//.exec(new URL(doc.URL).pathname)?.[0];
-    if (!origins.has(link.origin) || !school || !link.pathname.startsWith(school)) return undefined;
-    const type = link.searchParams.get('type')?.toLowerCase();
-    const id = link.searchParams.get('elevid');
-    return (!type || type === 'elev') && id && /^\d+$/.test(id) ? id : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export async function readGuestSchools(signal: AbortSignal, fetcher: typeof fetch = fetch) {
   const doc = await readHtml(new URL('/lectio/login_list.aspx?showall=1', origin), signal, fetcher, 'omit');
   const schools = new Map<string, string>();
@@ -107,13 +93,13 @@ export async function readGuestSchools(signal: AbortSignal, fetcher: typeof fetc
 export async function readGuest(school: string, section: GuestSection, previousOwner: string | undefined, signal: AbortSignal, fetcher: typeof fetch = fetch): Promise<{ owner: string; rows: GuestRow[] }> {
   if (!Object.hasOwn(pages, section)) throw new Error('Ukendt visning.');
   const home = schoolPath(school, 'forside.aspx');
-  const firstOwner = student(await readHtml(home, signal, fetcher, 'include'));
+  const firstOwner = verifiedStudent(await readHtml(home, signal, fetcher, 'include'));
   if (!firstOwner) throw new Error('Elevkontoen kunne ikke bekræftes. Kontrollér login på Lectio.');
   if (previousOwner && firstOwner !== previousOwner) throw new Error('Elevkontoen er ændret. Afslut gæstevisningen, før du fortsætter.');
   const doc = await readHtml(schoolPath(school, pages[section]), signal, fetcher, 'include');
-  const pageOwner = student(doc);
+  const pageOwner = verifiedStudent(doc);
   if (pageOwner !== firstOwner) throw new Error('Elevkontoen kunne ikke bekræftes på siden. Ingen data vist.');
-  const lastOwner = student(await readHtml(home, signal, fetcher, 'include'));
+  const lastOwner = verifiedStudent(await readHtml(home, signal, fetcher, 'include'));
   if (lastOwner !== firstOwner) throw new Error('Elevkontoen kunne ikke bekræftes efter læsning. Ingen data vist.');
   signal.throwIfAborted();
 

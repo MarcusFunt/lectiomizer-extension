@@ -57,7 +57,8 @@ const pageLocks = createPageLocks();
 const MIN_GAP_MS = 60;
 let nextStart = 0;
 async function waitTurn() {
-  const now = Date.now();
+  // Request spacing is elapsed time, not the device's adjustable wall clock.
+  const now = performance.now();
   const at = Math.max(now, nextStart);
   nextStart = at + MIN_GAP_MS;
   if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));

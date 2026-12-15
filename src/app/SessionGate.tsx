@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSettings } from '@/lib/settings';
 import { queryClient, readElevId } from '@/lib/lectio/query';
+import { verifiedStudent } from '@/lib/lectio/student-identity';
 import { NotLoggedInError, getPage, isFixtureMode } from '@/lib/lectio/client';
 import { pageUrl, PATHS } from '@/lib/lectio/paths';
 import { LoginGate } from './Onboarding';
@@ -33,7 +34,7 @@ function SchoolSessionGate({ school, fallback, children }: {
     queryFn: async () => {
       const expected = new URL(pageUrl(school.id, PATHS.home));
       const doc = await getPage(expected.href);
-      const owner = readElevId(doc);
+      const owner = fixture ? readElevId(doc) : verifiedStudent(doc);
       if (fixture) return owner ?? '';
       const returned = new URL(doc.URL);
       if (returned.origin !== expected.origin || returned.pathname.toLowerCase() !== expected.pathname.toLowerCase() || !owner) {

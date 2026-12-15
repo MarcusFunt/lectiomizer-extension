@@ -1,4 +1,5 @@
 import { isFixtureMode, isLoginPage, lectioFetch, ORIGIN, serializeForm } from '@/lib/lectio/client';
+import { verifiedStudent } from '@/lib/lectio/student-identity';
 import { readAssignment } from '@/lib/lectio/readers/assignment.js';
 import type { AssignmentData } from './model';
 
@@ -31,16 +32,8 @@ function parsePage(html: string, href: string) {
   return doc;
 }
 
-function assertStudent(doc: Document, schoolPrefix: string, student: string) {
-  const markers = doc.querySelectorAll('meta[name="msapplication-starturl"]');
-  const content = markers[0]?.getAttribute('content');
-  if (markers.length !== 1 || !content) throw new Error('Elevkontoen kunne ikke bekræftes.');
-  const url = new URL(content, doc.URL);
-  const type = url.searchParams.get('type')?.toLowerCase();
-  if (url.origin !== new URL(doc.URL).origin || url.username || url.password ||
-      !url.pathname.startsWith(schoolPrefix) || (type && type !== 'elev') || unique(url, 'elevid') !== student) {
-    throw new Error('Elevkontoen er ændret eller kunne ikke bekræftes.');
-  }
+function assertStudent(doc: Document, student: string) {
+  if (verifiedStudent(doc) !== student) throw new Error('Elevkontoen er ændret eller kunne ikke bekræftes.');
 }
 
 export type SubmissionResult =
@@ -134,7 +127,7 @@ export async function submitAssignmentFile({ href, expectedStudent, file, commen
       const doc = parsePage(await response.text(), returned.href);
       current.throwIfAborted();
       if (isLoginPage(returned.href, doc)) throw new Error('Log ind på Lectio, før du afleverer.');
-      assertStudent(doc, prefix, student);
+      assertStudent(doc, student);
       return doc;
     }
 

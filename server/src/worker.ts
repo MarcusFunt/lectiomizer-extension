@@ -31,7 +31,7 @@ export interface Env {
   STUDENTS_PER_IP_V6?: string;
   /** Turnstile for votes: off (default), optional or required (see session.ts). */
   TURNSTILE?: string;
-  /** Secret: the Turnstile widget's secret key. Without it Turnstile is off. */
+  /** Secret: the Turnstile widget's secret key. Required mode without a key refuses verification sessions and vote writes. */
   TURNSTILE_SECRET?: string;
   INSTALLS_PER_HOUR?: string;
   /** Feed uploads per IP per hour. A school shares one IP, and each student uploads after each change. */
@@ -199,6 +199,9 @@ export function createWorker({ turnstileFetch }: { turnstileFetch?: typeof fetch
       }
 
       const turnstile = turnstileMode(env.TURNSTILE, env.TURNSTILE_SECRET);
+      if (turnstile === 'unavailable' && (route === 'POST /v1/session' || route === 'PUT /v1/vote')) {
+        return json({ error: 'verification_unavailable' }, 503);
+      }
       // A Turnstile token from website/verify.html, traded for a signed session (session.ts).
       if (route === 'POST /v1/session') {
         if (turnstile === 'off') return json({ error: 'turnstile_off' }, 503);
