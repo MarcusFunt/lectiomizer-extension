@@ -71,7 +71,7 @@ async function feed(message: Record<string, unknown>): Promise<Reply> {
     : message.type === 'feed:renew' ? await disableFeed({ renew: true }) : null;
   if (prepared && !prepared.ok) return prepared;
   const result = await read({ schoolId: String(message.schoolId || ''), weekCount: 8 });
-  return 'error' in result ? feedReadFailed(result.error) : syncFeed(result.weeks, Date.now(), result.feeds.assignments, { force: true });
+  return 'error' in result ? feedReadFailed(result.error) : syncFeed(result.weeks, Date.now(), result.feeds.assignments, { force: true, lease: result.lease });
 }
 
 export function createService(login: PlatformHost['login']): PlatformHost['send'] {

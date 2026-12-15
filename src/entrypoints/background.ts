@@ -10,6 +10,8 @@ import { disableFeed, enableFeed, feedReadFailed, syncFeed } from '@/lib/sync/fe
 import { intervalOf, loadPrefs, nextDigestAt, SYNC_KEY, typeEnabled } from '@/lib/sync/store';
 import { cancelSignIn, onTabRemoved, onTabUpdated, pasteCallback, refreshModels, signOut, signedOut, startSignIn, tokenForApp } from '@/lib/agent/session';
 import { keyForApp, refreshKeyModels, removeKey, saveKey } from '@/lib/agent/api-key';
+import { deviceLease, invalidateOwner } from '@/lib/lectio/device-account';
+import { enableAccountIsolation, onItemChange } from '@/lib/storage';
 import { BRIDGE_KEY, loadBridge, startBridge, type BridgeRunner } from '@/lib/agent/bridge';
 import { runToolHere } from '@/lib/agent/run-tool';
 import { getItem, setItem } from '@/lib/storage';
@@ -157,6 +159,7 @@ export default defineBackground(() => {
     });
     return;
   }
+  enableAccountIsolation();
   browser.action?.onClicked.addListener(() => {
     openApp('', { check: true });
   });
@@ -210,11 +213,12 @@ export default defineBackground(() => {
 
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (changes[SYNC_KEY]) scheduleAlarm();
-    if (changes[BRIDGE_KEY]) bridge();
     // A school was just chosen (or changed): check right away.
     if (changes.settings && (changes.settings.newValue as any)?.school?.id !== (changes.settings.oldValue as any)?.school?.id) runCheck(read, { force: true });
   });
+
+  onItemChange(SYNC_KEY, () => { void scheduleAlarm(); });
+  onItemChange(BRIDGE_KEY, () => { void bridge(); });
 
   // sendResponse + `return true` works in both Chrome and Firefox.
   browser.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
@@ -272,7 +276,7 @@ export default defineBackground(() => {
         return reply(Promise.resolve({ ok: true }));
       case 'calendar:sync-now':
         return reply(
-          read({ schoolId: message.schoolId, weekCount: 8 }).then((r) => ('error' in r ? { ok: false, message: r.error } : syncToGoogle(r.weeks, Date.now(), r.feeds.assignments))),
+          read({ schoolId: message.schoolId, weekCount: 8 }).then((r) => ('error' in r ? { ok: false, message: r.error } : syncToGoogle(r.weeks, Date.now(), r.feeds.assignments, r.lease))),
         );
       // Calendar link (src/lib/sync/feed.ts): turning it on or renewing it uploads right away.
       case 'feed:enable':
@@ -281,7 +285,7 @@ export default defineBackground(() => {
         return reply(
           (message.type === 'feed:enable' ? enableFeed() : message.type === 'feed:renew' ? disableFeed({ renew: true }) : Promise.resolve())
             .then((prepared) => prepared && !prepared.ok ? { error: prepared.message || 'Kalenderlinket kunne ikke klargøres.' } : read({ schoolId: message.schoolId, weekCount: 8 }))
-            .then((r) => ('error' in r ? feedReadFailed(r.error) : syncFeed(r.weeks, Date.now(), r.feeds.assignments, { force: true }))),
+            .then((r) => ('error' in r ? feedReadFailed(r.error) : syncFeed(r.weeks, Date.now(), r.feeds.assignments, { force: true, lease: r.lease }))),
         );
       case 'feed:disable':
         return reply(disableFeed());
@@ -307,6 +311,11 @@ export default defineBackground(() => {
   });
   // After login Lectio lands on the student's forside; that's our cue.
   browser.tabs.onUpdated.addListener(async (tabId, info, tab) => {
+    const logout = info.url?.match(/^https:\/\/(?:www\.)?lectio\.dk\/lectio\/(\d+)\/logout\.aspx(?:[?#]|$)/i);
+    if (logout) {
+      const lease = await deviceLease();
+      if (lease?.school === logout[1]) await invalidateOwner(lease);
+    }
     onTabUpdated(tabId, info).catch(() => {});
     // A Lectio page (not a login page) has loaded: from now on this tab stays on Lectio.
     if (info.status === 'complete' && tab?.url && isLectioUrl(tab.url) && !isLoginPage(tab.url)) setSeen(tabId, true).catch(() => {});

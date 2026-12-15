@@ -28,7 +28,7 @@ const HOMES: Array<[RegExp, Home]> = [
 ];
 const DEFAULT_HOME: Home = { store: 'prefs', keep: true };
 
-export const homeOf = (key: string): Home => HOMES.find(([pattern]) => pattern.test(key))?.[1] ?? DEFAULT_HOME;
+export const homeOf = (key: string): Home => HOMES.find(([pattern]) => pattern.test(key.replace(/^account:v1:\d+:\d+:/, '')))?.[1] ?? DEFAULT_HOME;
 
 /** A key as a file name ("offline-page:681:1x2y" → "offline-page%3A681%3A1x2y.json"), and back. */
 export const fileName = (key: string) => `${encodeURIComponent(key).replace(/[*'()!~]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}.json`;

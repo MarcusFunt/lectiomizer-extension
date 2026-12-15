@@ -3,7 +3,7 @@ import { weeksFrom } from '@/lib/lectio/readers/schedule.js';
 import type { Lesson } from '@/lib/sync/store';
 
 const fake = vi.hoisted(() => ({ data: new Map<string, unknown>(), send: vi.fn(), prefs: vi.fn(), consent: vi.fn() }));
-vi.mock('@/lib/storage', () => ({
+vi.mock('@/lib/storage', () => ({ accountIsolationEnabled: () => false,
   getItem: async (key: string, fallback: unknown) => fake.data.get(key) ?? fallback,
   setItem: async (key: string, value: unknown) => { fake.data.set(key, value); },
 }));

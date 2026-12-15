@@ -6,7 +6,9 @@ import { readLectio } from '@/lib/sync/read';
 import { PastTermError } from '@/lib/lectio/term';
 import { runToolHere } from '@/lib/agent/run-tool';
 import { browser } from 'wxt/browser';
+import { enableAccountIsolation } from '@/lib/storage';
 
+if (!browser.extension.inIncognitoContext) enableAccountIsolation();
 if (!browser.extension.inIncognitoContext) browser.runtime.onMessage.addListener((message: any, _sender, sendResponse) => {
   if (message?.target !== 'offscreen') return;
   if (message.type === 'read') {

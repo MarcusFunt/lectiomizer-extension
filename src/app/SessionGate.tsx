@@ -3,8 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useSettings } from '@/lib/settings';
 import { queryClient, readElevId } from '@/lib/lectio/query';
 import { verifiedStudent } from '@/lib/lectio/student-identity';
-import { NotLoggedInError, getPage, isFixtureMode } from '@/lib/lectio/client';
+import { NotLoggedInError, getPage, isFixtureMode, usesAccountBoundary } from '@/lib/lectio/client';
 import { pageUrl, PATHS } from '@/lib/lectio/paths';
+import { bindOwner, deviceLease, DeviceAccountError, invalidateOwner } from '@/lib/lectio/device-account';
+import { DEVICE_ACCOUNT_KEY, parseLease } from '@/lib/lectio/account-model';
+import { onItemChange } from '@/lib/storage';
 import { LoginGate } from './Onboarding';
 
 class SessionUnverifiedError extends Error {
@@ -33,13 +36,16 @@ function SchoolSessionGate({ school, fallback, children }: {
     queryKey: ['session', school.id],
     queryFn: async () => {
       const expected = new URL(pageUrl(school.id, PATHS.home));
+      const before = usesAccountBoundary() ? await deviceLease() : null;
       const doc = await getPage(expected.href);
       const owner = fixture ? readElevId(doc) : verifiedStudent(doc);
       if (fixture) return owner ?? '';
       const returned = new URL(doc.URL);
       if (returned.origin !== expected.origin || returned.pathname.toLowerCase() !== expected.pathname.toLowerCase() || !owner) {
+        if (usesAccountBoundary()) await invalidateOwner(before);
         throw new SessionUnverifiedError();
       }
+      if (usesAccountBoundary()) await bindOwner({ school: school.id, student: owner }, true, before);
       if (originalOwner.current && originalOwner.current !== owner) throw new SessionUnverifiedError(true);
       originalOwner.current = owner;
       return owner;
@@ -64,7 +70,10 @@ function SchoolSessionGate({ school, fallback, children }: {
     const offMutations = queryClient.getMutationCache().subscribe((event) => {
       if (event.type === 'updated' && event.action.type === 'error' && event.action.error instanceof NotLoggedInError) void recheck();
     });
-    return () => { offQueries(); offMutations(); };
+    const offOwner = usesAccountBoundary() ? onItemChange(DEVICE_ACCOUNT_KEY, (record) => {
+      if (!parseLease(record)?.active) void recheck();
+    }) : () => {};
+    return () => { offQueries(); offMutations(); offOwner(); };
   }, [school.id]);
 
   useEffect(() => {
@@ -83,7 +92,7 @@ function SchoolSessionGate({ school, fallback, children }: {
     return (
       <main className="mx-auto max-w-lg p-6">
         <h1 className="text-xl font-semibold">Lectiomizer er låst</h1>
-        <p role="alert" className="my-3">{session.error instanceof SessionUnverifiedError
+        <p role="alert" className="my-3">{session.error instanceof SessionUnverifiedError || session.error instanceof DeviceAccountError
           ? session.error.message
           : 'Lectiomizer kunne ikke kontrollere din konto. Dine data vises ikke, før kontrollen lykkes.'}</p>
         <button type="button" className="underline" onClick={() => void session.refetch()}>Tjek igen</button>

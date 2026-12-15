@@ -29,3 +29,6 @@ For the optional Chromium smoke test, build the extension and run `node scripts/
 4. Add the separate versioned snapshot API, E Ink adapter, and narrow local MCP. Neither a public API nor a privileged browser bridge should serve these clients.
 
 Use npm ci and npm test for local browser/shared testing. npm run dev:app and npm run dev:mobile generate the demo data and bind to 127.0.0.1. Build the Android target with npm run build:mobile, then npx cap sync android, then Gradle assembleDebug in android. iOS still needs a macOS build and its own identity/signing check.
+
+## One remembered student
+A normal installation binds to one confirmed school and student. Reading, forms, and integration operations that outlive a session use a revocable login revision. On a browser/phone restart, another student cannot inherit the original student's installation. Use another browser profile (or a fresh app installation) for a different student. Old unscoped account records are quarantined, not automatically attributed or deleted; settings like theme remain. Reconfigure optional integrations from the verified profile. Disabling the new local link does not revoke a link made before this update; old links need revocation from the original profile/build.

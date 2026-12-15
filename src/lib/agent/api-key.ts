@@ -7,7 +7,7 @@
 // the settings page says so.
 import { loadAccount, saveAccount } from './account';
 import { checkBaseUrl, keyHint, listKeyModels, providerOf } from './completions';
-import { extApi } from '../storage';
+import { extApi, accountIsolationEnabled, getItem, setItem, removeItems } from '../storage';
 
 // The extension API; in the phone app the parts used here (storage.local, permissions), see mobile-ext.ts.
 const api = () => extApi;
@@ -19,7 +19,7 @@ interface Secret {
   key: string;
 }
 
-const loadSecret = async (): Promise<Secret | null> => (await api().storage.local.get(SECRET))[SECRET] || null;
+const loadSecret = async (): Promise<Secret | null> => accountIsolationEnabled() ? getItem(SECRET, null) : (await api().storage.local.get(SECRET))[SECRET] || null;
 
 async function hasOrigin(origin: string) {
   try {
@@ -48,7 +48,8 @@ export async function saveKey({ baseUrl, key, provider }: { baseUrl?: unknown; k
   const secret: Secret = { baseUrl: checked.baseUrl, key: typed || (previous?.baseUrl === checked.baseUrl ? previous.key : '') };
   if (!secret.key && !checked.local) return { ok: false, message: 'Skriv din API-nøgle.' };
   if (!(await hasOrigin(checked.origin))) return { ok: false, message: `Lectiomizer har ikke lov til at kontakte ${checked.host}.` };
-  await api().storage.local.set({ [SECRET]: secret });
+  if (accountIsolationEnabled()) await setItem(SECRET, secret);
+  else await api().storage.local.set({ [SECRET]: secret });
   const changed = (await loadAccount()).keyBaseUrl !== secret.baseUrl;
   await saveAccount({
     mode: 'key',
@@ -64,7 +65,8 @@ export async function saveKey({ baseUrl, key, provider }: { baseUrl?: unknown; k
 
 /** Forgets the key. Signing out of ChatGPT doesn't touch it, and this doesn't touch ChatGPT. */
 export async function removeKey() {
-  await api().storage.local.remove(SECRET);
+  if (accountIsolationEnabled()) await removeItems([SECRET]);
+  else await api().storage.local.remove(SECRET);
   await saveAccount({ keySaved: false, keyHint: '', keyModels: [], keyModelsAt: 0, keyModel: '', keyMessage: '' });
   return { ok: true };
 }

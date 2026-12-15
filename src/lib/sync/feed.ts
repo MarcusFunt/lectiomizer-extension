@@ -6,6 +6,8 @@
 // Two random secrets live in storage.local: `token`, which is the link (the server derives the
 // row id and the encryption key from it and never stores it), and `write`, which only this
 // browser knows and which is needed to change or delete the feed.
+import { assertCurrentLease } from '../lectio/device-account';
+import type { AccountLease } from '../lectio/account-model';
 import { getItem, setItem } from '../storage';
 import { http } from '../http';
 import { VOTES_API } from '../votes-host';
@@ -133,7 +135,7 @@ const serial = <T>(fn: () => Promise<T>): Promise<T> => {
 };
 
 /** Upload the calendar from a background check's read. `force` uploads even when nothing changed. */
-export function syncFeed(weeks: Week[], now = Date.now(), assignments?: unknown, { force = false } = {}) {
+export function syncFeed(weeks: Week[], now = Date.now(), assignments?: unknown, { force = false, lease }: { force?: boolean; lease?: AccountLease } = {}) {
   return serial(async () => {
     const feed = await loadFeed();
     if (!feed.enabled || !feed.token || !feed.write) return { ok: false };
@@ -155,7 +157,9 @@ export function syncFeed(weeks: Week[], now = Date.now(), assignments?: unknown,
     if (!force && status.hash === built.hash && status.state === 'ok' && Date.now() - (status.syncedAt ?? 0) < REFRESH_MS) return { ok: true, skipped: true };
     await saveFeedStatus({ state: 'syncing', message: '' });
     try {
+      await assertCurrentLease(lease);
       await call('PUT', { token: feed.token, write: feed.write, ics: built.ics });
+      await assertCurrentLease(lease);
       // The link may have been turned off or renewed while uploading.
       const after = await loadFeed();
       if (after.token !== feed.token || !after.enabled) return { ok: false };

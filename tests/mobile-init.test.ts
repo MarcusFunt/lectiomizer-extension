@@ -91,7 +91,7 @@ vi.mock('@capacitor/haptics', () => ({ Haptics: { impact: async () => {}, notifi
 const school = 'https://www.lectio.dk/lectio/123/';
 const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64');
 const page = (url: string, body: string, status = 200) => ({ status, url, headers: { 'content-type': 'text/html; charset=utf-8' }, data: base64(`<html><body>${body}</body></html>`) });
-const signedInPage = (url: string, body = '') => page(url, `<a href="/lectio/123/logout.aspx">Log ud</a><form id="aspnetForm" action="./side.aspx"><input name="__VIEWSTATE" value="v"><textarea name="tekst">gammel</textarea></form>${body}`);
+const signedInPage = (url: string, body = '') => page(url, `<meta name="msapplication-starturl" content="SkemaNy.aspx?type=elev&elevid=42"><a href="/lectio/123/logout.aspx">Log ud</a><form id="aspnetForm" action="./side.aspx"><input name="__VIEWSTATE" value="v"><textarea name="tekst">gammel</textarea></form>${body}`);
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type Client = typeof import('@/lib/lectio/client');
@@ -115,7 +115,9 @@ afterAll(() => {
   vi.unstubAllEnvs();
   delete (globalThis as any).Capacitor;
 });
-beforeEach(() => {
+beforeEach(async () => {
+  const { bindOwner } = await import('@/lib/lectio/device-account');
+  await bindOwner({ school: '123', student: '42' }, true);
   native.requests.length = 0;
   native.opened.length = 0;
   native.http = async (options) => signedInPage(options.url);
@@ -140,8 +142,8 @@ describe('storage', () => {
   it('keeps settings in the preferences and caches in files, never in localStorage', async () => {
     await storage.setItem('sync', { interval: 15 });
     await storage.setItem('offline-page:123:abc', { url: 'u', html: '<p>æ</p>' });
-    expect(JSON.parse(native.prefs.get('sync')!)).toEqual({ interval: 15 });
-    expect(JSON.parse(native.files.get('store/offline-page%3A123%3Aabc.json')!)).toEqual({ url: 'u', html: '<p>æ</p>' });
+    expect(JSON.parse(native.prefs.get('account:v1:123:42:sync')!)).toEqual({ interval: 15 });
+    expect(JSON.parse(native.files.get('store/account%3Av1%3A123%3A42%3Aoffline-page%3A123%3Aabc.json')!)).toEqual({ url: 'u', html: '<p>æ</p>' });
     expect(Object.keys(localStorage).filter((k) => k.startsWith('lx:'))).toEqual([]);
     expect(await storage.getItem('offline-page:123:abc', null)).toEqual({ url: 'u', html: '<p>æ</p>' });
     expect(await storage.itemKeys('offline-page:')).toEqual(['offline-page:123:abc']);
@@ -209,7 +211,7 @@ describe('Lectio through native HTTP', () => {
     const doc = await client.getPage(`${school}side.aspx`);
     native.requests.length = 0;
     await client.postback(doc, { target: 'm$Content$gem', fields: { tekst: 'blå bær' } });
-    const [request] = native.requests;
+    const request = native.requests.at(-1)!;
     expect(request).toMatchObject({ url: `${school}side.aspx`, method: 'POST' });
     expect(request.headers['Content-Type']).toBe('application/x-www-form-urlencoded;charset=UTF-8');
     expect(request).not.toHaveProperty('dataType');
@@ -287,7 +289,7 @@ describe('the platform host', () => {
     native.browser = (options) => new Promise((resolve) => (close = () => resolve({ finished: false, url: options.url })));
     const showing = host().openUrl(`${school}forside.aspx`);
     await tick(20);
-    const loading = client.getPage(`${school}SkemaNy.aspx`);
+    const loading = client.lectioFetch(`${school}SkemaNy.aspx`);
     await tick(150);
     expect(native.requests).toHaveLength(0);
     close();

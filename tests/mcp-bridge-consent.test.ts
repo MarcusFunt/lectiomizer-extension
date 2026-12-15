@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const fake = vi.hoisted(() => ({ data: new Map<string, unknown>() }));
-vi.mock('@/lib/storage', () => ({
+vi.mock('@/lib/storage', () => ({ accountIsolationEnabled: () => false,
   getItem: async (key: string, fallback: unknown) => fake.data.get(key) ?? fallback,
   setItem: async (key: string, value: unknown) => { fake.data.set(key, value); },
 }));

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const fake = vi.hoisted(() => ({ send: vi.fn(), token: vi.fn(), contains: vi.fn(), request: vi.fn() }));
 vi.mock('@/lib/http', () => ({ http: fake.send }));
 vi.mock('@/lib/turnstile', () => ({ turnstileToken: fake.token }));
-vi.mock('@/lib/storage', () => ({ isExtension: true, extApi: { permissions: fake } }));
+vi.mock('@/lib/storage', () => ({ accountIsolationEnabled: () => false,  isExtension: true, extApi: { permissions: fake } }));
 
 const ids = { schoolId: '123', teacherId: '8', studentId: '42' };
 const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
@@ -27,7 +27,7 @@ describe.each(['teacher', 'room'] as const)('%s rating with mocked consent and p
     const { castVote } = await lib();
     const first = castVote({ ...ids, kind }, 1);
     const second = castVote({ ...ids, kind, teacherId: '9' }, 1);
-    expect(fake.token).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(fake.token).toHaveBeenCalledTimes(1));
     pending.resolve('synthetic');
     await expect(Promise.all([first, second])).resolves.toEqual([{ score: null, myVote: 1 }, { score: null, myVote: 1 }]);
     expect(fake.send).toHaveBeenCalledTimes(3);
