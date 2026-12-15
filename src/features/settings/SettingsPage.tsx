@@ -574,7 +574,7 @@ function ApiKeySettings({ account }: { account: ChatAccount }) {
       <div className="flex items-start gap-2 bg-surface-2/60 px-5 mobile:px-4 py-3 text-[12.5px] leading-relaxed text-fg-muted">
         <ShieldCheck className="mt-[3px] size-3.5 shrink-0" />
         <p>
-          Nøglen gemmes ukrypteret {isMobile ? 'på denne telefon' : 'i din browser på denne computer'} og synkroniseres ikke. Lectio-indhold sendes direkte til udbyderen, når du stiller et spørgsmål,
+          Nøglen gemmes ukrypteret {isMobile ? 'på denne telefon' : 'i din browser på denne computer'} og synkroniseres ikke. Indhold fra Lectio og dine iBøger kan sendes direkte til udbyderen, når du spørger eller beder om en opsummering,
           og udbyderen tager betaling for brugen efter sine egne priser. Fjern nøglen her, og slet den hos udbyderen, hvis den er kommet i forkerte hænder.
         </p>
       </div>

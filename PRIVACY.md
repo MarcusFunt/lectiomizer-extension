@@ -144,6 +144,11 @@ Når du skriver til Assistenten, sendes følgende til OpenAI:
 - dit navn, din skole og det aktuelle tidspunkt, så svarene passer til dig
 - indholdet af de Lectio-sider og dokumenter, som assistenten vælger at læse for at svare. Det kan være
   skema, opgaver, beskeder, karakterer, fravær og dokumenter
+- bogtitler, fag, indholdsfortegnelser og tekst fra de iBøger, Assistenten slår op for at svare
+
+Når du vælger **Opsummér siden**, sendes sidens titel og tekst til din valgte AI-udbyder.
+Opsummeringen gemmes ikke som en samtale. Bruger du din egen API-nøgle, modtager den
+udbyder, du har valgt, også dine spørgsmål og de opslag, der bruges til at besvare dem.
 
 Assistenten kan kun *læse* Lectio. Den kan ikke sende beskeder, aflevere opgaver eller ændre noget.
 Forespørgslerne sendes med `store: false`, så OpenAI bliver bedt om ikke at gemme svarene. OpenAIs

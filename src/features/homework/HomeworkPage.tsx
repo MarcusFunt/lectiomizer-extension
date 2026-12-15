@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/states';
+import { ReadingSummaries } from '@/features/books/BookSummary';
 import { BookText, RichText } from '@/components/RichText';
 import { useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
 import { PATHS, pageUrl } from '@/lib/lectio/paths';
@@ -311,6 +312,7 @@ function HomeworkBody({ row, absid }: { row: HomeworkRow; absid: string | null }
           <p className="min-w-0 text-[13.5px] whitespace-pre-line text-fg"><BookText text={note} /></p>
         </aside>
       )}
+      <ReadingSummaries sources={[...(blocks.length ? blocks.map(item => item.node) : row.items.flatMap(item => [item.href, item.title])), note]} />
       <StudienetRelated variant="inline" topics={[row.lesson.title, ...(activity?.phases.map((p) => p.label) ?? [])]} subjects={row.lesson.holds} className="mt-3" />
     </div>
   );
