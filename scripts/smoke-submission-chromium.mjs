@@ -55,6 +55,7 @@ async function wait(fn) {
 const school = '123';
 const base = 'https://www.lectio.dk/lectio/' + school + '/';
 const sent = new Map(), traffic = [];
+let recovered = false;
 const meta = '<meta name="msapplication-starturl" content="SkemaNy.aspx?type=elev&elevid=9">';
 const receiptId = '9001';
 function assignment(exercise, docId) {
@@ -94,7 +95,7 @@ try {
       if (page.endsWith('/elevaflevering.aspx') && exercise) {
         if (verb === 'POST') sent.set(exercise, 1 + (sent.get(exercise) || 0));
         // POST looks successful in both cases. GET on 124 only has an older same-name file.
-        const docId = verb === 'POST' || (exercise === '123' && sent.has(exercise)) ? receiptId : '42';
+        const docId = verb === 'POST' || ((exercise === '123' || exercise === '124' && recovered) && sent.has(exercise)) ? receiptId : '42';
         value = assignment(exercise, docId);
       }
     }
@@ -127,6 +128,20 @@ try {
   assert.equal(await evaluate(sid, '[...document.querySelectorAll("a[href]")].some(a=>a.href.includes("exerciseid=124") && a.href.includes("lectiomizer=fra"))'), true);
   assert.equal(sent.get('124'), 1);
   console.log('An older same-name file did not confirm delivery; the official link stayed available and retry was blocked.');
+  const markers = await evaluate(sid, 'chrome.storage.local.get(null).then(v => Object.entries(v).filter(([k]) => k.includes("pending-hand-in")))');
+  assert.equal(markers.length, 1);
+  assert.match(markers[0][0], /account:v1:123:9:pending-hand-in:v1:124$/);
+  assert.deepEqual(Object.keys(markers[0][1]).sort(), ['documentId', 'startedAt']);
+  await send('Page.reload', {}, sid);
+  await wait(() => evaluate(sid, '!!document.querySelector("h1") && [...document.querySelectorAll("[role=alert]")].some(a=>a.textContent.includes("ikke bekr"))'));
+  assert.equal(await evaluate(sid, '(' + button + ').disabled'), true);
+  assert.equal(sent.get('124'), 1);
+  recovered = true;
+  await evaluate(sid, '[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="Tjek status igen").click()');
+  await wait(() => evaluate(sid, '!!document.querySelector("[role=status] a[href*=documentid]")'));
+  assert.equal(sent.get('124'), 1);
+  assert.equal(await evaluate(sid, 'chrome.storage.local.get(null).then(v => Object.keys(v).filter(k=>k.includes("pending-hand-in")).length)'), 0);
+  console.log('Interrupted hand-in survived a reload with only a document reference; the explicit status check confirmed it without resending.');
 } finally {
   try { await send('Browser.close'); } catch { chrome.kill(); }
 }

@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn';
 import { isMobile } from '@/lib/platform';
 import { formatBytes, type AssignmentData } from './model';
 import { InlineError } from './parts';
-import { submissionNeedsReview, submissionProblem, submitAssignmentFile, type SubmissionResult } from './submission';
+import { checkPendingSubmission, restoreSubmissionReview, submissionNeedsReview, submissionProblem, submitAssignmentFile, type SubmissionResult } from './submission';
 
 export function HandInClosed() {
   return (
@@ -31,6 +31,15 @@ export function HandInCard({ loaded, school, busy, lectioUrl }: { loaded: Loaded
   const [localError, setLocalError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Extract<SubmissionResult, { status: 'confirmed' }>['receipt'] | null>(null);
   const [unknown, setUnknown] = useState(() => submissionNeedsReview(loaded.url));
+  const [journalState, setJournalState] = useState<'loading' | 'ready' | 'error'>('loading');
+  useEffect(() => {
+    let current = true;
+    setJournalState('loading');
+    void restoreSubmissionReview(loaded.url).then((pending) => {
+      if (current) { setUnknown(pending); setJournalState('ready'); }
+    }, () => { if (current) setJournalState('error'); });
+    return () => { current = false; };
+  }, [loaded.url]);
   const client = useQueryClient();
   const attempt = useRef<AbortController | null>(null);
   useEffect(() => () => attempt.current?.abort(), []);
@@ -40,7 +49,7 @@ export function HandInCard({ loaded, school, busy, lectioUrl }: { loaded: Loaded
 
   const canUpload = !!handIn.chooser && !loaded.data.group && !loaded.offline;
   const working = busy || uploading;
-  const ready = canUpload && !!file && !unknown;
+  const ready = canUpload && !!file && !unknown && journalState === 'ready';
 
   const pick = (files: FileList | null | undefined) => {
     const next = files?.[0];
@@ -83,6 +92,28 @@ export function HandInCard({ loaded, school, busy, lectioUrl }: { loaded: Loaded
       void client.invalidateQueries({ queryKey: ['lectio', loaded.url] });
     } catch (e) {
       if (!controller.signal.aborted) setLocalError(e instanceof Error ? e.message : 'Afleveringen kunne ikke klargøres.');
+    } finally {
+      attempt.current = null;
+      if (!controller.signal.aborted) setUploading(false);
+    }
+  };
+
+  const checkReceipt = async () => {
+    if (attempt.current || !unknown) return;
+    const controller = new AbortController();
+    attempt.current = controller;
+    setUploading(true);
+    setLocalError(null);
+    try {
+      const result = await checkPendingSubmission(loaded.url, controller.signal);
+      if (!controller.signal.aborted && result.status === 'confirmed') {
+        setReceipt(result.receipt);
+        setUnknown(false);
+        setFile(null);
+        setComment('');
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setLocalError(error instanceof Error ? error.message : 'Afleveringen kunne ikke kontrolleres.');
     } finally {
       attempt.current = null;
       if (!controller.signal.aborted) setUploading(false);
@@ -166,6 +197,8 @@ export function HandInCard({ loaded, school, busy, lectioUrl }: { loaded: Loaded
           </div>
         )}
 
+        {journalState === 'error' && <p role="alert">Afleveringsstatus kunne ikke læses. Brug den officielle Lectio-side.</p>}
+        {unknown && <Button variant="soft" type="button" disabled={working} onClick={checkReceipt}>Tjek status igen</Button>}
         {unknown && <p role="alert" className="rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-warning-soft-fg">{submissionProblem}</p>}
         {localError && <InlineError error={localError} />}
         {receipt && (

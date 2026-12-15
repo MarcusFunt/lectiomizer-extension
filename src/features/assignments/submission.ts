@@ -1,6 +1,8 @@
-import { isFixtureMode, isLoginPage, lectioFetch, ORIGIN, serializeForm } from '@/lib/lectio/client';
+import { isFixtureMode, isLoginPage, lectioFetch, ORIGIN, serializeForm, freshLectioOwner, usesAccountBoundary } from '@/lib/lectio/client';
 import { verifiedStudent } from '@/lib/lectio/student-identity';
 import { readAssignment } from '@/lib/lectio/readers/assignment.js';
+import { assertCurrentLease, deviceLease, DeviceAccountError } from '@/lib/lectio/device-account';
+import { clearPendingHandIn, pendingHandIn, recordPendingHandIn } from './submission-journal';
 import type { AssignmentData } from './model';
 
 const read = readAssignment as (doc: Document) => AssignmentData;
@@ -54,6 +56,58 @@ export function submissionNeedsReview(href: string) {
   return !!key && uncertain.has(key);
 }
 
+export async function restoreSubmissionReview(href: string) {
+  if (submissionNeedsReview(href)) return true;
+  if (!usesAccountBoundary()) return false;
+  const id = assignmentAddress(new URL(href));
+  const lease = await deviceLease();
+  if (!id || !lease?.active || lease.school !== id.school || lease.student !== id.student) throw new DeviceAccountError();
+  return !!await pendingHandIn(lease, id.exercise);
+}
+
+function receiptFor(data: AssignmentData, assignment: URL, school: string, id: string) {
+  for (const entry of data.entries) for (const doc of entry.documents) {
+    try {
+      const link = new URL(doc.href);
+      if (link.origin !== assignment.origin || link.username || link.password ||
+          link.pathname.toLowerCase() !== '/lectio/' + school + '/dokumenthent.aspx') continue;
+      const values = link.searchParams.getAll('documentid');
+      if (values.length === 1 && /^(?:DT)?\d+$/.test(values[0]) && values[0].replace(/^DT/, '') === id) {
+        return { href: link.href, label: doc.label, timeText: entry.timeText };
+      }
+    } catch { /* malformed links are not receipts */ }
+  }
+  return undefined;
+}
+
+/** Explicit read-only check after restart. Never replays the original write. */
+export async function checkPendingSubmission(href: string, signal: AbortSignal): Promise<SubmissionResult> {
+  const assignment = new URL(href);
+  const id = assignmentAddress(assignment);
+  if (!id || !usesAccountBoundary()) return { status: 'unknown' };
+  const old = await deviceLease();
+  const lease = await freshLectioOwner(id.school, old);
+  if (!lease || lease.student !== id.student) throw new DeviceAccountError(true);
+  const marker = await pendingHandIn(lease, id.exercise);
+  if (!marker) return { status: 'unknown' };
+  const request = AbortSignal.any([signal, AbortSignal.timeout(12_000)]);
+  const response = await untilAborted(lectioFetch(assignment.href, {
+    method: 'GET', cache: 'no-store', redirect: 'manual', referrerPolicy: 'no-referrer', signal: request,
+  }), request);
+  const current = response.url ? assignmentAddress(new URL(response.url)) : null;
+  if (!response.ok || response.redirected || !current || new URL(response.url).origin !== assignment.origin ||
+      current.school !== id.school || current.student !== id.student || current.exercise !== id.exercise) return { status: 'unknown' };
+  const doc = parsePage(await response.text(), response.url);
+  request.throwIfAborted();
+  assertStudent(doc, id.student);
+  await assertCurrentLease(lease);
+  const receipt = receiptFor(read(doc), assignment, id.school, marker.documentId);
+  if (!receipt) return { status: 'unknown' };
+  await clearPendingHandIn(lease, id.exercise, marker.documentId);
+  uncertain.delete(attemptKey(href)!);
+  return { status: 'confirmed', receipt };
+}
+
 /** Stop waiting without tearing down the transport's cookie-renewal lock. */
 async function untilAborted<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
   let onAbort: () => void = () => {};
@@ -94,6 +148,12 @@ export async function submitAssignmentFile({ href, expectedStudent, file, commen
 
   async function submit(): Promise<SubmissionResult> {
     const { school, student, exercise } = identity!;
+    const lease = usesAccountBoundary() ? await deviceLease() : null;
+    if (usesAccountBoundary()) {
+      await assertCurrentLease(lease);
+      if (!lease || lease.school !== school || lease.student !== student) throw new DeviceAccountError(true);
+      if (await pendingHandIn(lease, exercise)) return { status: 'unknown' };
+    }
     const prefix = '/lectio/' + school + '/';
     const schoolUrl = new URL(prefix, url);
     const home = new URL('forside.aspx', schoolUrl);
@@ -145,20 +205,6 @@ export async function submitAssignmentFile({ href, expectedStudent, file, commen
       return { data, chooser, form };
     }
 
-    const receiptFor = (data: AssignmentData, id: string) => {
-      for (const entry of data.entries) for (const doc of entry.documents) {
-        try {
-          const link = new URL(doc.href);
-          if (link.origin !== assignment.origin || link.username || link.password ||
-              link.pathname.toLowerCase() !== prefix + 'dokumenthent.aspx') continue;
-          const values = link.searchParams.getAll('documentid');
-          if (values.length === 1 && /^(?:DT)?\d+$/.test(values[0]) && values[0].replace(/^DT/, '') === id) {
-            return { href: link.href, label: doc.label, timeText: entry.timeText };
-          }
-        } catch { /* malformed links are not receipts */ }
-      }
-      return undefined;
-    };
 
     await preflight();
     const body = new FormData();
@@ -172,7 +218,7 @@ export async function submitAssignmentFile({ href, expectedStudent, file, commen
     if (typeof serializedId !== 'string' || !/^DT\d{1,20}$/.test(serializedId)) throw new Error('Lectio bekræftede ikke uploaden.');
     const { data, chooser, form } = await preflight();
     const documentId = serializedId.slice(2);
-    if (receiptFor(data, documentId)) throw new Error('Dokumentet findes allerede blandt Lectios indlæg. Kontrollér det i Lectio.');
+    if (receiptFor(data, assignment, school, documentId)) throw new Error('Dokumentet findes allerede blandt Lectios indlæg. Kontrollér det i Lectio.');
 
     const fields = new URLSearchParams(serializeForm(form));
     fields.set('__EVENTTARGET', chooser.target);
@@ -183,13 +229,15 @@ export async function submitAssignmentFile({ href, expectedStudent, file, commen
     else if (comment.trim()) throw new Error('Kommentaren kan ikke afleveres fra denne side. Brug den officielle Lectio-side.');
 
     signal.throwIfAborted();
+    if (lease) await recordPendingHandIn(lease, exercise, documentId);
     uncertain.add(key!);
     try {
       await send(assignment, { method: 'POST', body: fields });
     } catch { /* A lost response says nothing about whether Lectio committed the submission. */ }
     try {
-      const receipt = receiptFor(read(await readLive(assignment)), documentId);
+      const receipt = receiptFor(read(await readLive(assignment)), assignment, school, documentId);
       if (receipt) {
+        if (lease) await clearPendingHandIn(lease, exercise, documentId);
         uncertain.delete(key!);
         return { status: 'confirmed', receipt };
       }
