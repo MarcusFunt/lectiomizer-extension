@@ -2,7 +2,7 @@
 // select. Holds are grouped by class ("L3d", "L2d" …, newest first), named by
 // subject ("Matematik" next to "MA"), and show how many assignments each has
 // in the current tab and search.
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Popover } from 'radix-ui';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -66,9 +66,10 @@ export function HoldPicker({
   // Flat order for the arrow keys: "Alle hold" (when not searching) and then every hold.
   const flat = useMemo(() => [...(query.trim() ? [] : ['']), ...groups.flatMap((g) => g.options.map((o) => o.hold))], [groups, query]);
 
-  useEffect(() => {
+  const scrollToActive = useCallback(() => {
     list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
-  }, [active, open]);
+  }, [active]);
+  useEffect(scrollToActive, [scrollToActive]);
 
   const openChange = (next: boolean) => {
     if (next) {
@@ -144,6 +145,8 @@ export function HoldPicker({
           sideOffset={6}
           collisionPadding={clearOfBars(12)}
           onOpenAutoFocus={(e) => {
+            // The portal mounts after the initial active-index effect.
+            scrollToActive();
             // Phones: no keyboard popping up just to tap a hold.
             if (matchMedia('(pointer: coarse)').matches) {
               e.preventDefault();
