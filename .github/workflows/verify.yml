@@ -49,8 +49,7 @@ jobs:
       - name: Verify built package boundaries
         run: node scripts/verify-personal-builds.mjs
       - name: Test packaged Chromium with synthetic Lectio
-        if: runner.os == 'Windows'
+        if: runner.os == 'Linux'
         run: |
           node scripts/smoke-guest-chromium.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/smoke-submission-chromium.mjs

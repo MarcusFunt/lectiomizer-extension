@@ -6,11 +6,12 @@ import assert from 'node:assert/strict';
 
 const profile = mkdtempSync(resolve(process.argv[2] || tmpdir(), 'chromium-hand-in-qa-'));
 const chrome = spawn(process.env.CHROME_BINARY || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : 'google-chrome'), [
-  '--headless=new', '--remote-debugging-pipe', '--enable-unsafe-extension-debugging',
+  '--headless=new', '--disable-dev-shm-usage', '--remote-debugging-pipe', '--enable-unsafe-extension-debugging',
   '--user-data-dir=' + profile, '--disable-background-networking', '--no-first-run',
   '--no-default-browser-check', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', 'about:blank'
 ], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'], windowsHide: true });
-chrome.stderr.on('data', () => {});
+let diagnostics = '';
+chrome.stderr.on('data', bytes => { diagnostics = (diagnostics + bytes.toString()).slice(-4000); });
 let id = 0, pending = new Map(), buffer = '';
 let events = () => {};
 chrome.stdio[4].on('data', bytes => {
@@ -32,7 +33,7 @@ chrome.stdio[4].on('data', bytes => {
 function send(method, params = {}, sessionId) {
   return new Promise((resolve, reject) => {
     const req = ++id;
-    const timer = setTimeout(() => { pending.delete(req); reject(new Error('Timed out: ' + method)); }, 5000);
+    const timer = setTimeout(() => { pending.delete(req); reject(new Error('Timed out: ' + method + (diagnostics ? '\n' + diagnostics : ''))); }, method === 'Browser.getVersion' ? 20000 : 10000);
     pending.set(req, { resolve, reject, timer });
     chrome.stdio[3].write(JSON.stringify({ id: req, method, params, sessionId }) + '\0');
   });
