@@ -3,6 +3,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { BookOpenText, ChevronRight, FileText, LoaderCircle, Search, SearchX, StickyNote, X } from 'lucide-react';
+import { BookText, SanitizedText } from '@/components/RichText';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -133,7 +134,7 @@ function StudyRow({ entry }: { entry: StudyEntry }) {
       {content.note && (
         <p className="mb-2 flex gap-2 rounded-lg bg-warning-soft/60 px-3 py-2 text-[13.5px] whitespace-pre-line text-fg">
           <StickyNote className="mt-0.5 size-3.5 shrink-0 text-warning-soft-fg" />
-          <span className="min-w-0">{content.note}</span>
+          <span className="min-w-0"><BookText text={content.note} /></span>
         </p>
       )}
       {content.sections.map((s, i) => (
@@ -141,7 +142,7 @@ function StudyRow({ entry }: { entry: StudyEntry }) {
           {content.sections.length > 1 && s.title && <p className="mb-1 text-[12px] font-medium text-fg-subtle">{s.title}</p>}
           {/* Already sanitised by RichText's sanitize() when the page was read. */}
           {s.blocks.map((html, j) => (
-            <div key={j} className="prose-lectio text-[14px] [&>h1:first-child]:mt-0 [&>h1:first-child]:text-[14.5px]" dangerouslySetInnerHTML={{ __html: html }} />
+            <SanitizedText key={j} html={html} className="text-[14px] [&>h1:first-child]:mt-0 [&>h1:first-child]:text-[14.5px]" />
           ))}
         </div>
       ))}

@@ -80,6 +80,20 @@ describe('verified single-file hand-in', () => {
     await expect(run(cancelled, url, AbortSignal.abort())).rejects.toThrow();
     expect(cancelled).not.toHaveBeenCalled();
   });
+  it('stops waiting on a cancelled request even when the transport keeps its cookie exchange alive', async () => {
+    const controller = new AbortController();
+    const started = Promise.withResolvers<void>();
+    const fetcher = vi.fn((_input: string | URL | Request, _init?: RequestInit) => {
+      started.resolve();
+      return new Promise<Response>(() => {});
+    });
+    const result = run(fetcher, url, controller.signal);
+    await started.promise;
+    controller.abort();
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it('does not post a malformed uploader result', async () => {
     const fetcher = mock({ uploadId: 'not-an-id' });
     await expect(run(fetcher)).rejects.toThrow();

@@ -1,3 +1,5 @@
+> **Lectiomizer Personal is a modified, unofficial fork.** The original project is [Lectiomizer by Oscar Vejgaard](https://github.com/Turtlezztz/lectiomizer-extension). This fork changes session and data handling, adds a private guest view and submission checks, and uses separate personal build settings. Original distribution links below are for upstream, not these builds. See [LICENSE.md](LICENSE.md).
+
 <div align="center">
 
 <img src="docs/logo.svg" alt="Lectiomizer" width="112" height="112">
@@ -378,8 +380,14 @@ tests/           vitest
 
 ## Licens
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md). Du må bruge, ændre og dele koden frit til alt, der ikke er
-kommercielt – fx privat, i skolen og i undervisningen. Kommerciel brug kræver tilladelse; spørg i et issue.
+Lectiomizer er udgivet under [Sustainable Use License 1.0](LICENSE.md). Du må lave din egen fork,
+ændre koden og bruge den privat, til ikke-kommercielle formål eller internt i din virksomhed.
+
+Du må kun dele Lectiomizer og forks gratis og til ikke-kommercielle formål. Du må hverken sælge
+koden, sælge en fork eller tage betaling for adgang til dem uden særskilt tilladelse.
+
+Når du deler koden, skal du vedlægge licensen og bevare ophavsrets- og licensoplysningerne.
+Har du ændret koden, skal det fremgå tydeligt af din version.
 
 ## Stjernehistorik
 

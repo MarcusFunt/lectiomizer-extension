@@ -8,7 +8,7 @@ related_targets: ["website/style.css"]
 # Website
 
 Scope: the public website in `website/` (home, features, teachers). Visitor mode: Persuade (home, features); the teacher page leans Read.
-Audience: Danish gymnasium students on a laptop; teachers on /laerere/. Action: add the extension to the detected browser (working Download, browser-aware). Proof: real app screenshots (demo data, labeled), live install count and version, open source. Constraints: Danish copy kept, no invented claims, mobile app teased only.
+Audience: Danish gymnasium students on a laptop; teachers on /laerere/. Action: add the extension to the detected browser (working Download, browser-aware). Proof: real app screenshots (demo data, labeled), live install count and version, publicly available source code. Constraints: Danish copy kept, no invented claims, mobile app teased only.
 
 ## Direction contract
 

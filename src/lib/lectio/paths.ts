@@ -1,3 +1,4 @@
+import { bookRoute } from '../ibog/links';
 import { ORIGIN } from './client';
 
 /** Lectio student pages, relative to /lectio/{school}/. */
@@ -47,7 +48,7 @@ export const schoolRoot = (schoolId: string) => `${ORIGIN}/lectio/${schoolId}/`;
 export const pageUrl = (schoolId: string, path: string) => new URL(path, schoolRoot(schoolId)).href;
 export const loginUrl = (schoolId: string) => `${ORIGIN}/lectio/${schoolId}/login.aspx`;
 
-/** Turn a Lectio href into an in-app route when we have a view for it, otherwise null. */
+/** Turn a Lectio or iBog href into an in-app route when we have a view for it, otherwise null. */
 export function appRoute(href: string | null | undefined): string | null {
   if (!href) return null;
   let url: URL;
@@ -56,7 +57,7 @@ export function appRoute(href: string | null | undefined): string | null {
   } catch {
     return null;
   }
-  if (!/lectio\.dk$/.test(url.hostname)) return null;
+  if (!/lectio\.dk$/.test(url.hostname)) return bookRoute(url);
   const path = url.pathname.toLowerCase();
   const q = url.searchParams;
   if (/aktivitet\/aktivitetforside2?\.aspx$/.test(path) && q.get('absid')) {

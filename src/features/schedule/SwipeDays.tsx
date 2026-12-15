@@ -3,8 +3,9 @@
 // day; past either end of the week it opens the neighbouring week (`onEdge`).
 // Swiping the strip changes week.
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, Info, Lock, StickyNote } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Info, Lock, StickyNote } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { CalendarPopover } from '@/components/ui/date-picker';
 import { fmtTime } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -34,6 +35,7 @@ export function PhoneDayHeader({
   onSelect,
   onWeek,
   onNotes,
+  onJump,
   actions,
   chips,
 }: {
@@ -43,6 +45,8 @@ export function PhoneDayHeader({
   week: number;
   onSelect: (index: number) => void;
   onWeek: (dir: -1 | 1) => void;
+  /** A day picked in the calendar ("YYYY-MM-DD"). */
+  onJump: (day: string) => void;
   onNotes: (index: number) => void;
   actions: ReactNode;
   chips?: ReactNode;
@@ -57,7 +61,13 @@ export function PhoneDayHeader({
       <div className="mb-1 flex items-start gap-1">
         <div className="min-w-0 flex-1">
           <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-fg">
-            {day.date.getDate()}. {day.date.toLocaleDateString('da-DK', { month: 'long' })}
+            {/* The date opens a calendar to jump to any day. */}
+            <CalendarPopover value={dayKey(day.date)} onChange={onJump} marked={new Set(days.map((d) => dayKey(d.date)))} label="Gå til dato">
+              <button type="button" aria-label={`Gå til dato (vist: ${day.date.getDate()}. ${day.date.toLocaleDateString('da-DK', { month: 'long' })})`} className="-mx-1 inline-flex items-center gap-1 rounded-lg px-1 active:bg-surface-2">
+                {day.date.getDate()}. {day.date.toLocaleDateString('da-DK', { month: 'long' })}
+                <ChevronDown className="size-5 translate-y-px text-fg-subtle" />
+              </button>
+            </CalendarPopover>
           </h1>
           <p className={cn('mt-0.5 text-[13px] font-semibold tracking-wide uppercase', isToday ? 'text-accent' : 'text-fg-subtle')}>
             {isToday ? `I dag · ${WEEKDAYS_LONG[day.index]}` : WEEKDAYS_LONG[day.index]}

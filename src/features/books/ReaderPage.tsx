@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmbedView } from '@/components/LinkEmbeds';
 import { embedFor } from '@/components/embeds';
+import { BookSummary } from './BookSummary';
 import { BookVideoView } from './BookVideo';
 import { flattenToc, type TocNode } from '@/lib/ibog/client';
 import { TONE_LABEL, type Block, type BookImage, type Tone } from '@/lib/ibog/render';
@@ -115,7 +116,7 @@ export default function ReaderPage() {
     el.classList.remove('ib-flash');
     void (el as HTMLElement).offsetWidth;
     el.classList.add('ib-flash');
-  }, [pageId, cid, loaded]);
+  }, [host, pageId, cid, loaded]);
 
   const [pop, setPop] = useState<Pop | null>(null);
   const selected = useRef<Selected | null>(null);
@@ -210,7 +211,7 @@ export default function ReaderPage() {
   useEffect(() => stop, [pageId, stop]);
 
   const favorite = favorites.includes(host);
-  const original = `https://${host}/${pageId ? `?id=${pageId}` : ''}`;
+  const original = `https://${host}/${pageId ? `?id=${pageId}` : ''}${cid ? `#c${cid}` : ''}`;
 
   if (book.error)
     return (
@@ -299,7 +300,7 @@ export default function ReaderPage() {
                 className="ib-reader"
                 style={{ '--book-font': FONT_FAMILY[settings.font], '--book-size': `${settings.size}px`, '--book-leading': settings.leading } as React.CSSProperties}
               >
-                {page.data.crumbs.length > 1 && (
+                {pageId !== book.data?.frontId && (
                   <nav aria-label="Placering" className="mb-2 flex flex-wrap items-center gap-1 text-[12.5px] text-fg-subtle">
                     {page.data.crumbs.slice(1, -1).map((c) => (
                       <span key={c.id} className="flex items-center gap-1">
@@ -309,11 +310,15 @@ export default function ReaderPage() {
                         <ChevronRight className="size-3" />
                       </span>
                     ))}
+                    <span aria-current="page" className="font-medium tabular-nums" title="Sidens id i iBogens link">Side {pageId}</span>
                   </nav>
                 )}
                 <h1 id="ib-title" className="mb-6 text-[28px] leading-tight font-semibold tracking-[-0.025em] text-fg text-balance">
                   {pageId === book.data?.frontId ? book.data?.title || page.data.title : page.data.title}
                 </h1>
+                {!page.data.locked && page.data.blocks.length > 0 && (
+                  <BookSummary key={host + '/' + pageId} host={host} id={page.data.id} page={page.data} />
+                )}
                 {page.data.locked && (
                   <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-warning/40 bg-warning-soft px-3.5 py-2.5 text-[13.5px] text-warning-soft-fg">
                     <Lock className="mt-0.5 size-4 shrink-0" />

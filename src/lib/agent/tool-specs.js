@@ -104,6 +104,29 @@ export const TOOL_SPECS = [
   },
 ];
 
+// Only offered inside the app, outside the Lectio-only MCP bridge.
+const host = { type: 'string', description: 'Publisher hostname from list_books or an iBog link, e.g. matahtx.systime.dk.' };
+export const BOOK_SPECS = [
+  {
+    name: 'list_books', title: 'iBøger', running: 'Læser boghylden',
+    description: "Find the student's iBøger by title or subject. Returns the host for get_book.",
+    parameters: object({ search: nullable('string', 'Title or subject substring, null for all books.') }),
+  },
+  {
+    name: 'get_book', title: 'iBog', running: 'Åbner bogen',
+    description: 'Open an iBog and list accessible chapters with page ids for read_book_page.',
+    parameters: object({ host }),
+  },
+  {
+    name: 'read_book_page', title: 'Bogside', running: 'Læser bogsiden',
+    description: 'Read one iBog page using the host and page id from get_book or a homework link.',
+    parameters: object({ host, page: { type: 'integer', description: 'Page id (id in the publisher URL), never a guessed page number.' } }),
+  },
+];
+/** Personal builds keep iBog page text local unless explicitly enabled at build time. */
+export const bookAssistantEnabled = () => import.meta.env?.VITE_ENABLE_IBOG_ASSISTANT === 'true';
+export const CHAT_SPECS = [...TOOL_SPECS, ...(bookAssistantEnabled() ? BOOK_SPECS : [])];
+
 export const TOOL_NAMES = TOOL_SPECS.map((t) => t.name);
 export const specOf = (name) => TOOL_SPECS.find((t) => t.name === name) || null;
 

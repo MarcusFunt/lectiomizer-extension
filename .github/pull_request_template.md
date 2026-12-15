@@ -30,5 +30,5 @@ Lukker #
 - [ ] Jeg har selv prøvet ændringen i appen (`npm run dev:app` eller en rigtig Lectio-session).
 - [ ] Teksten i brugerfladen er på dansk og passer til resten af appen.
 - [ ] PR'en sender ikke data nye steder hen (eller det er beskrevet ovenfor og i `PRIVACY.md`).
-- [ ] Jeg accepterer, at mit bidrag udgives under projektets licens, [PolyForm Noncommercial 1.0.0](https://github.com/Turtlezztz/lectiomizer-extension/blob/main/LICENSE.md).
+- [ ] Jeg accepterer, at mit bidrag udgives under projektets licens, [Sustainable Use License 1.0](https://github.com/Turtlezztz/lectiomizer-extension/blob/main/LICENSE.md).
 - [ ] Jeg forstår og står inde for al koden – også det, en AI har skrevet.

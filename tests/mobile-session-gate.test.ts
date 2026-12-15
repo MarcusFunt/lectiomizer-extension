@@ -30,7 +30,7 @@ describe('the session gate in the phone app', () => {
   beforeEach(async () => {
     vi.stubEnv('MODE', 'mobile');
     vi.resetModules();
-    // The extension would trust this: a session seen a minute ago, by the app's last run.
+    // A timestamp left by an earlier run must never be treated as a live session.
     localStorage.setItem('lectiomizer:lectioSessionAt', String(Date.now() - 60_000));
     client = await import('@/lib/lectio/client');
   });
@@ -52,6 +52,35 @@ describe('the session gate in the phone app', () => {
     lectio.waiting[2].answer();
     expect((await Promise.all(all)).map((r) => r.url)).toEqual([forside, `${forside}?a`, `${forside}?b`]);
     expect(localStorage.getItem('lectiomizer:lectioSessionAt')).not.toBe(String(Date.now()));
+  });
+
+  it.each(['a photo', 'a login redirect'])('sends one at a time after %s', async (scenario) => {
+    vi.useFakeTimers();
+    try {
+      const lectio = slowLectio();
+      client.setLectioHttp(lectio.http);
+      const request = async (url: string, landed = url) => {
+        const response = client.lectioFetch(url);
+        await vi.advanceTimersByTimeAsync(100);
+        lectio.waiting.shift()!.answer(landed);
+        await response;
+      };
+      if (scenario === 'a photo') {
+        await request(forside.replace('forside', 'GetImage'));
+      } else {
+        await request(forside); // known to be signed in before the redirect
+        await request(forside, forside.replace('forside', 'login'));
+      }
+      const both = [client.lectioFetch(forside), client.lectioFetch(forside)];
+      await vi.advanceTimersByTimeAsync(250);
+      expect(lectio.waiting).toHaveLength(1);
+      lectio.waiting.shift()!.answer();
+      await vi.advanceTimersByTimeAsync(250);
+      lectio.waiting.shift()!.answer();
+      await Promise.all(both);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps sending one at a time while requests land on the login page', async () => {

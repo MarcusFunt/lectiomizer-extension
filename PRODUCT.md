@@ -34,7 +34,7 @@ Students install it in Chrome, Edge, Brave, Opera, Arc or Firefox 142+ on a comp
 ## Evidence on Hand
 - App screenshots made with synthetic demo data, in `website/assets/`: overview (light and dark), schedule (light and dark), assignments, homework, messages and grades. They must stay labeled as demo data.
 - Live install count and release version (fetched at runtime).
-- Open source on GitHub (`Turtlezztz/lectiomizer-extension`), plus PRIVACY.md and TERMS.md.
+- Public source code on GitHub (`Turtlezztz/lectiomizer-extension`), plus PRIVACY.md and TERMS.md.
 - No testimonials, school endorsements, press or user numbers beyond the live count. Do not invent any.
 
 ## Product Principles

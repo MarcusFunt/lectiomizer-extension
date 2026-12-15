@@ -20,3 +20,7 @@ Validate with synthetic assignment pages and failure injection: account changes,
 - npm run build:mobile
 
 The Chrome smoke test uses a new profile, blocks normal network resolution, and serves only synthetic assignment responses. It drives the packaged extension through the file picker control and the official-link fallback, not a real account.
+
+## Upstream integration
+The extension serializes credentialed requests through response headers to let Lectio rotate its session cookie before the next request. If a submission stage times out, the UI stops waiting without unlocking or retrying the underlying request. A timed-out final write stays unconfirmed unless the independent read finds its exact file.
+Normal iBog links and reading remain available. Book-page AI tools and summaries are disabled by default in the personal build; only explicitly building with VITE_ENABLE_IBOG_ASSISTANT=true enables them.

@@ -14,6 +14,8 @@ import {
   isFixtureMode,
   isLoginPage,
   parseDocument,
+  postback,
+  uploadDocument,
 } from '@/lib/lectio/client';
 import { useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
 import { pageUrl } from '@/lib/lectio/paths';
@@ -148,33 +150,70 @@ export function usePhoto(id: string | undefined, known?: string | null) {
   return known || (enabled ? data : null) || null;
 }
 
-/**
- * Press a chain of Lectio buttons on a loaded page: each step gets the page
- * the previous one returned and gives back the element (and fields) to post.
- * The final page replaces the cache entry, like useLectioAction.
- */
-export function useLectioChain(loaded: Loaded<MessagesData> | undefined) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (
-      steps: Array<
-        (page: Loaded<MessagesData>) => {
-          element: Element | null | undefined;
-          fields?: Record<string, string>;
-        }
-      >,
-    ) => {
-      if (!loaded) throw new Error('Siden er ikke indlæst endnu');
-      let page = loaded;
-      for (const step of steps) {
-        const { element, fields } = step(page);
-        const doc = await activate(page.doc, element, { fields });
-        page = { doc, data: read(doc), url: loaded.url };
-      }
-      return page;
-    },
-    onSuccess: (next) => client.setQueryData(keyOf(loaded!.url), next),
-  });
+export const fieldName = (el: Element | null | undefined) => el?.getAttribute('name') || '';
+
+interface OutgoingMessage {
+  subject?: string;
+  body: string;
+  noReply?: boolean;
+  files: File[];
 }
 
-export const fieldName = (el: Element | null | undefined) => el?.getAttribute('name') || '';
+/** Keep intermediate forms out of the cache so a failed upload can be retried from the original form. */
+export async function sendMessage(loaded: Loaded<MessagesData>, message: OutgoingMessage): Promise<Loaded<MessagesData>> {
+  if (loaded.offline) throw new Error('Beskeden kan først sendes, når du er online.');
+  let { doc, data } = loaded;
+  const originalThread = data.thread;
+  if (originalThread && !originalThread.reply) {
+    doc = await activate(doc, originalThread.actions.reply);
+    data = read(doc);
+  }
+
+  // Each file changes the view state and can change the field names in the writing row.
+  const writingForm = () => {
+    const form = originalThread ? data.thread?.reply : data.compose;
+    if (!form) throw new Error('Lectio åbnede ikke beskedfeltet.');
+    const fields: Record<string, string> = { [fieldName(form.body)]: message.body };
+    if ('subject' in form) {
+      fields[fieldName(form.subject)] = message.subject ?? '';
+      if (message.noReply && form.noReply) fields[fieldName(form.noReply.input)] = 'on';
+    } else if (originalThread && form.title && !form.title.value.trim() && fieldName(form.title)) {
+      fields[fieldName(form.title)] = `Re: ${originalThread.subject}`;
+    }
+    return { form, fields };
+  };
+
+  let { form, fields } = writingForm();
+  for (const file of message.files) {
+    const { chooser, files } = form;
+    if (!chooser) throw new Error('Lectio tillader ikke vedhæftninger i denne besked.');
+    const serializedId = await uploadDocument(loaded.url, file);
+    fields[chooser.field] = JSON.stringify({ serializedId });
+    doc = await postback(doc, { target: chooser.target, argument: chooser.argument, fields });
+    data = read(doc);
+    ({ form, fields } = writingForm());
+    if (form.files.length <= files.length) {
+      throw new Error(data.compose?.errors.join(' ') || `Lectio kunne ikke vedhæfte ${file.name}. Beskeden blev ikke sendt.`);
+    }
+  }
+
+  doc = await activate(doc, form.send, { fields });
+  data = read(doc);
+  if (data.compose) throw new Error(data.compose.errors.join(' ') || 'Lectio sendte ikke beskeden. Tjek felterne, eller skriv beskeden i Lectio.');
+  if (originalThread) {
+    const added = (data.thread?.messages.length ?? 0) > originalThread.messages.length;
+    const reply = data.thread?.reply;
+    if (!data.thread || (!added && (reply?.body.value.trim() || reply?.files.length))) {
+      throw new Error('Lectio bekræftede ikke beskeden. Tjek tråden i Lectio, før du prøver igen.');
+    }
+  }
+  return { doc, data, url: loaded.url };
+}
+
+export function useSendMessage(loaded: Loaded<MessagesData>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (message: OutgoingMessage) => sendMessage(loaded, message),
+    onSuccess: (next) => client.setQueryData(keyOf(loaded.url), next),
+  });
+}

@@ -79,7 +79,7 @@ function cleanTree(src: Node, dst: Node, doc: Document, mode: Mode) {
       if (el.getAttribute('data-lc-display-linktype')) next.setAttribute('data-lc-display-linktype', el.getAttribute('data-lc-display-linktype')!);
     }
     if (tag === 'IMG') {
-      // In the phone app the editor shows a Lectio picture from a blob URL and keeps its address beside it (lectio-media.ts).
+      // The editor shows a Lectio picture from a blob URL and keeps its address beside it (lectio-media.ts).
       const raw = el.getAttribute('data-lectio-src') || el.getAttribute('src') || '';
       const ok = /^(https?:|\/)/i.test(raw) || (mode === 'editor' && /^blob:/.test(raw));
       if (!ok) continue;

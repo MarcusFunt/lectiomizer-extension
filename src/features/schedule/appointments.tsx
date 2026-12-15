@@ -21,6 +21,7 @@ import {
   readAppointment,
 } from '@/lib/lectio/readers/appointment.js';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input, Textarea } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { appointmentId, type Lesson } from './lessons';
@@ -313,7 +314,7 @@ function AppointmentDialog({ id, draftStart, onClose }: { id: string | null; dra
                 <div className="grid grid-cols-[1fr_auto] gap-2">
                   <label className="block">
                     <span className={fieldLabel}>{multiDay ? 'Start' : 'Dato'}</span>
-                    <Input type="date" value={startDate} onChange={(e) => moveStart(e.target.value, startTime)} required />
+                    <DatePicker aria-label={multiDay ? 'Start' : 'Dato'} value={startDate} onChange={(d) => moveStart(d, startTime)} />
                   </label>
                   <label className="block">
                     <span className={fieldLabel}>Fra</span>
@@ -323,7 +324,7 @@ function AppointmentDialog({ id, draftStart, onClose }: { id: string | null; dra
                 <div className="grid grid-cols-[1fr_auto] gap-2">
                   <label className="block">
                     <span className={fieldLabel}>Slut</span>
-                    <Input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} required />
+                    <DatePicker aria-label="Slut" value={endDate} min={startDate} onChange={setEndDate} />
                   </label>
                   <label className="block">
                     <span className={fieldLabel}>Til</span>

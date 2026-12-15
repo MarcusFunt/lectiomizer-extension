@@ -75,6 +75,8 @@ if (!xpiArg && !(amoKey && amoSecret)) {
   fail('Set AMO_JWT_ISSUER and AMO_JWT_SECRET (in .env) to sign the Firefox build, or pass --xpi <signed.xpi>.');
 }
 if (xpiArg && !existsSync(xpiArg)) fail(`No such file: ${xpiArg}`);
+// Built into the extension (src/lib/votes.ts); without it the server turns away ratings, sync and install pings.
+if (!(process.env.WXT_VOTES_KEY || '').trim()) fail('Set WXT_VOTES_KEY in .env (the ratings server\'s client key).');
 
 // What students see in the app's "Nyt i Lectiomizer" dialog after updating (src/features/whatsnew).
 const userNotes = (() => {

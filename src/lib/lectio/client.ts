@@ -42,58 +42,16 @@ export interface Transport {
 }
 
 // ---------------------------------------------------------------- the session gate
-// Lectio's ASP.NET session ends after an hour without requests. The next request
-// then signs in again with the "stay logged in" cookie (autologinkeyV2), and
-// Lectio answers with a new key. If several requests arrive at once with the old
-// key, Lectio treats it as a stolen key: it clears the cookie and the student is
-// logged out of Lectio everywhere. So when the session may have ended, one request
-// goes alone and the rest wait for it; while it is known to be alive, requests run
-// side by side. The lock (Web Locks) is shared by every extension page, so the app
-// tab, the toolbar popup and the background check (offscreen document) take turns.
-//
-// The phone app is one page with its own cookie store. What a previous run of the app
-// saw says nothing there: the session cookie may be gone with the old process (Android
-// drops session cookies when the app starts), and the app may have been closed for
-// hours. So there the lock lives in the page (page-lock.ts) and "alive" is only what
-// this run has seen: after a start the first request always goes alone.
-
+// When an idle Lectio session is renewed, the "stay logged in" cookie
+// (autologinkeyV2) rotates. Sending the old key twice can revoke the login.
+// A recent page load can't tell us whether the browser still has the session
+// cookie, and a cached photo may never have reached Lectio. In the extension
+// always take turns until the headers (including Set-Cookie) have arrived.
+// Bodies, including large file downloads, can still stream in parallel.
 const SESSION_LOCK = 'lectiomizer:lectio-session';
-const SESSION_AT_KEY = 'lectiomizer:lectioSessionAt';
-/** Well inside Lectio's hour, so a session we call alive still is. */
-const SESSION_ALIVE_MS = 15 * 60_000;
-
-/** Web Locks in the extension; the phone app's own lock (see above). Undefined where there are neither (tests). */
-const pageLocks = isMobile ? createPageLocks() : null;
-const sessionLocks = (): LockManager | undefined => (pageLocks as unknown as LockManager | null) ?? (globalThis as any).navigator?.locks;
-
-let sessionAtHere = 0;
-function sessionAt(): number {
-  if (isMobile) return sessionAtHere;
-  try {
-    return Math.max(sessionAtHere, Number(localStorage.getItem(SESSION_AT_KEY)) || 0);
-  } catch {
-    return sessionAtHere;
-  }
-}
-function markSessionAlive() {
-  sessionAtHere = Date.now();
-  if (isMobile) return;
-  try {
-    localStorage.setItem(SESSION_AT_KEY, String(sessionAtHere));
-  } catch {
-    /* no localStorage here: this page alone remembers it */
-  }
-}
-/** Lectio answered as a signed-in student: a normal response that didn't end on a login page. */
-function signedIn(response: Response): boolean {
-  if (response.type === 'opaqueredirect' || response.status >= 300) return false;
-  try {
-    const landed = new URL(response.url);
-    return /(^|\.)lectio\.dk$/i.test(landed.hostname) && !/\/login\w*\.aspx$/i.test(landed.pathname);
-  } catch {
-    return false;
-  }
-}
+// The app and background checks both use the school's forside to verify login.
+const FORSIDE = /^https:\/\/(?:www\.)?lectio\.dk\/lectio\/\d+\/forside\.aspx(?:[?#]|$)/i;
+const pageLocks = createPageLocks();
 
 /** At most one request to Lectio starts per this many ms from a page, so a burst is spread out. */
 const MIN_GAP_MS = 60;
@@ -120,30 +78,67 @@ export const setLectioHttp = (f: typeof fetch) => {
  */
 export async function lectioFetch(url: string, init: RequestInit = {}): Promise<Response> {
   assertLectioDestination(url);
-  const send = async () => {
-    init.signal?.throwIfAborted();
+  if (isMobile) return mobileFetch(url, init);
+
+  // Only queue one Web Lock per page at a time, so a whole background sync
+  // can't get in front of a student opening a page. Also works as a local
+  // queue where Web Locks are unavailable.
+  return pageLocks.request(SESSION_LOCK, { mode: 'exclusive' }, async () => {
+    const { signal, ...options } = init;
+    signal?.throwIfAborted();
     await waitTurn();
-    init.signal?.throwIfAborted();
-    return (lectioHttp ?? fetch)(url, { credentials: 'include', ...init });
-  };
-  const locks = sessionLocks();
-  if (!locks) return send();
-  const alive = () => Date.now() - sessionAt() < SESSION_ALIVE_MS;
-  const sendAndNote = async () => {
-    const response = await send();
-    if (signedIn(response)) markSessionAlive();
-    return response;
-  };
+    const send = async () => {
+      signal?.throwIfAborted();
+      // A caller can cancel a queued request or the download after headers.
+      // Never interrupt a renewal in between: Lectio may already have used
+      // the old key while the browser is still waiting for its replacement.
+      const download = signal ? new AbortController() : null;
+      const response = await (lectioHttp ?? fetch)(url, { credentials: 'include', ...options, signal: download?.signal });
+      if (signal && download) {
+        const cancel = () => download.abort(signal.reason);
+        if (signal.aborted) {
+          cancel();
+          signal.throwIfAborted();
+        }
+        signal.addEventListener('abort', cancel, { once: true });
+      }
+      return response;
+    };
+    const locks = globalThis.navigator?.locks;
+    return locks ? locks.request(SESSION_LOCK, { mode: 'exclusive' }, send) : send();
+  });
+}
+
+// Native HTTP only returns once the entire body is downloaded. Keep parallel
+// downloads on the phone, where the cookie store belongs to this app alone.
+// After a start, inactivity or a visit to the in-app browser, go alone again.
+let sessionAt = 0;
+const SESSION_ALIVE_MS = 15 * 60_000;
+function mobileSessionAlive() {
+  const age = Date.now() - sessionAt;
+  return sessionAt > 0 && age >= 0 && age < SESSION_ALIVE_MS;
+}
+
+async function mobileFetch(url: string, init: RequestInit): Promise<Response> {
   for (;;) {
-    if (!alive()) {
-      // The request ahead of us may have renewed the session while we waited: then join the others.
-      const alone = await locks.request(SESSION_LOCK, { mode: 'exclusive' }, async () => (alive() ? null : { response: await sendAndNote() }));
-      if (alone) return alone.response;
-    }
-    // In the phone app the in-app browser may have had the session to itself while this
-    // request waited its turn (lectioAlone): then it is unknown again, and we start over.
-    const together = await locks.request(SESSION_LOCK, { mode: 'shared' }, async () => (isMobile && !alive() ? null : { response: await sendAndNote() }));
-    if (together) return together.response;
+    const mode = mobileSessionAlive() ? 'shared' : 'exclusive';
+    const result = await pageLocks.request(SESSION_LOCK, { mode }, async () => {
+      init.signal?.throwIfAborted();
+      if (mode === 'exclusive' && mobileSessionAlive()) return null;
+      await waitTurn();
+      // The app may have slept or shown Lectio in the browser while we waited.
+      init.signal?.throwIfAborted();
+      if (mode === 'shared' && !mobileSessionAlive()) return null;
+      const started = Date.now();
+      const response = await (lectioHttp ?? fetch)(url, { credentials: 'include', ...init });
+      if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400) || /\/login\w*\.aspx(?:[?#]|$)/i.test(response.url)) {
+        sessionAt = 0;
+      } else if (response.ok && FORSIDE.test(response.url)) {
+        sessionAt = started;
+      }
+      return response;
+    });
+    if (result) return result;
   }
 }
 
@@ -154,26 +149,10 @@ export async function lectioFetch(url: string, init: RequestInit = {}): Promise<
  * session is unknown again, so the next request goes alone.
  */
 export async function lectioAlone<T>(run: () => Promise<T>): Promise<T> {
-  const locks = sessionLocks();
-  const forget = () => {
-    sessionAtHere = 0;
-    if (isMobile) return;
-    try {
-      localStorage.removeItem(SESSION_AT_KEY);
-    } catch {
-      /* no localStorage here */
-    }
-  };
-  // Forgotten from the moment we have the lock, so a request made meanwhile queues up to go alone.
-  const alone = async () => {
-    forget();
+  return pageLocks.request(SESSION_LOCK, { mode: 'exclusive' }, async () => {
+    sessionAt = 0;
     return run();
-  };
-  try {
-    return locks ? await locks.request(SESSION_LOCK, { mode: 'exclusive' }, alone) : await alone();
-  } finally {
-    forget();
-  }
+  });
 }
 
 /** Inside the extension (and the phone app, see setLectioHttp): Lectio fetched with the student's cookies. */
@@ -184,7 +163,7 @@ export const extensionTransport: Transport = {
       response = await lectioFetch(url, {
         method: init.method ?? 'GET',
         body: init.body,
-        credentials: 'include',
+        cache: FORSIDE.test(url) ? 'no-store' : 'default',
         redirect: 'follow',
       });
     } catch (error) {
@@ -208,7 +187,7 @@ async function loggedOut(url: string): Promise<boolean> {
   const school = url.match(/^https:\/\/(?:www\.)?lectio\.dk\/lectio\/\d+\//i)?.[0];
   if (!school) return false;
   try {
-    const probe = await lectioFetch(`${school}forside.aspx`, { redirect: 'manual' });
+    const probe = await lectioFetch(`${school}forside.aspx`, { redirect: 'manual', cache: 'no-store' });
     return probe.type === 'opaqueredirect' || (probe.status >= 300 && probe.status < 400);
   } catch {
     return false;

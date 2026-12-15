@@ -3,7 +3,7 @@
 import { text } from '../page-data.js';
 import { parseAssignmentDeadline } from './deadline.js';
 import { schoolBase } from '../lectio.js';
-import { ReaderError, iconLink, nativeCells, headerRow, parseLectioDate, readRows } from './util.js';
+import { ReaderError, iconLink, nativeCells, headerRow, parseLectioDate, readDocumentChooser, readRows } from './util.js';
 import { cardId } from './thread.js';
 
 const label = cell => text(cell).replace(/:$/, '');
@@ -86,17 +86,7 @@ function readGroup(doc) {
   };
 }
 
-/**
- * Lectio's "Vælg dokument og send" control. There is no <input type=file>: the
- * browser uploads to dokumentupload.aspx first, writes the returned id as JSON
- * into the hidden `…$selectedDocumentId` field and posts back with the control's
- * UniqueID as event target and "documentId" as argument.
- */
-export function readDocumentChooser(scope) {
-  const field = scope?.querySelector('input[name$="$selectedDocumentId"]');
-  const name = field?.getAttribute('name');
-  return name ? { field: name, target: name.replace(/\$selectedDocumentId$/, ''), argument: 'documentId' } : null;
-}
+export { readDocumentChooser };
 
 export function readAssignment(doc) {
   const infoTable = doc.querySelector('[id$="registerAfl_pa"] .ls-std-table-inputlist') || doc.querySelector('.ls-elevaflevering-page .ls-std-table-inputlist');

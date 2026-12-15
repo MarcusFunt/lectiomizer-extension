@@ -14,6 +14,7 @@ import { usePageBar } from '@/components/ui/page';
 import { isMobile } from '@/lib/platform';
 import { fillHeight, keyboardStyle, useKeyboardInset } from '@/components/use-keyboard-inset';
 import { useSettings } from '@/lib/settings';
+import { bookRoute } from '@/lib/ibog/links';
 import { schoolRoot, PATHS } from '@/lib/lectio/paths';
 import { useLectioPage } from '@/lib/lectio/query';
 import { readMe } from '@/lib/lectio/readers/thread.js';
@@ -31,6 +32,8 @@ const SUGGESTIONS = [
   'Hvilke opgaver skal jeg aflevere de næste to uger?',
   'Hvordan ser mit fravær ud?',
   'Opsummér opgavebeskrivelsen til min næste aflevering',
+  'Hvilke iBøger har jeg?',
+  'Hvad skal jeg læse til næste modul?',
 ];
 const MODELS_TTL = 6 * 60 * 60 * 1000;
 
@@ -143,7 +146,7 @@ function SignIn({ account }: { account: ChatAccount }) {
         </Button>
       )}
       <p className="mt-6 text-[12px] text-fg-subtle">
-        Lectio-indhold sendes kun til OpenAI, når du stiller et spørgsmål. Assistenten kan kun læse – den kan ikke aflevere, sende eller ændre noget. Samtaler gemmes kun {isMobile ? 'på din telefon' : 'i din browser'}, uden indholdet af de sider og dokumenter, der blev læst.
+        Når du spørger eller beder om en opsummering, kan Assistenten sende indhold fra Lectio og dine iBøger til OpenAI. Assistenten kan kun læse – den kan ikke aflevere, sende eller ændre noget. Samtaler gemmes kun {isMobile ? 'på din telefon' : 'i din browser'}, uden indholdet af de sider og dokumenter, der blev læst.
       </p>
     </div>
   );
@@ -154,7 +157,8 @@ function SignIn({ account }: { account: ChatAccount }) {
 function ToolLine({ part }: { part: Extract<Part, { type: 'tool' }> }) {
   const Icon = TOOL_ICONS[part.name] || BookOpenText;
   const running = part.status === 'running';
-  const label = part.href && !running ? <a href={part.href} target="_blank" rel="noreferrer" className="hover:underline">{part.label}</a> : <span>{part.label}</span>;
+  const route = part.href && bookRoute(part.href);
+  const label = part.href && !running ? <a href={route ? `#${route}` : part.href} target={route ? undefined : '_blank'} rel="noreferrer" className="hover:underline">{part.label}</a> : <span>{part.label}</span>;
   return (
     <p className={cn('flex items-center gap-2 text-[12.5px] mobile:py-0.5 mobile:text-[13.5px]', part.status === 'error' ? 'text-danger' : 'text-fg-subtle')}>
       {running ? <LoaderCircle className="size-3.5 shrink-0 animate-spin" /> : <Icon className="size-3.5 shrink-0" />}
@@ -354,7 +358,7 @@ function Empty({ onPick, children }: { onPick: (q: string) => void; children?: R
         <Sparkles className="size-5" />
       </div>
       <h2 className="text-[18px] font-semibold tracking-[-0.02em]">Hvad vil du vide?</h2>
-      <p className="mt-1 max-w-md text-[13.5px] text-fg-muted">Assistenten slår op i din Lectio, når den skal bruge noget – skema, opgaver, lektioner, beskeder, karakterer og fravær.</p>
+      <p className="mt-1 max-w-md text-[13.5px] text-fg-muted">Assistenten kan slå op i Lectio og dine iBøger. Spørg fx om lektierne, eller få forklaret et afsnit i en bog.</p>
       <div className="mt-6 grid w-full max-w-xl gap-2 sm:grid-cols-2 mobile:grid-cols-1 mobile:md:grid-cols-2">
         {SUGGESTIONS.map((s) => (
           <button key={s} type="button" onClick={() => onPick(s)} className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-[13px] shadow-card transition-colors hover:border-border-strong hover:bg-surface-2 mobile:py-3.5 mobile:text-[14.5px] mobile:active:bg-surface-2">

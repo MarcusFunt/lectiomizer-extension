@@ -5,7 +5,6 @@
 import { useEffect, useState } from 'react';
 import { getItem, itemKeys, removeItems, setItem } from './storage';
 import { lectioFetch } from './lectio/client';
-import { isMobile } from './platform';
 
 export const PHOTO_MAX_AGE = 7 * 24 * 60 * 60_000;
 const CACHE = 'lectio-photos-v1';
@@ -14,7 +13,7 @@ const SAVED_AT = 'x-lectiomizer-saved-at';
 export const isFresh = (savedAt: number | undefined, now = Date.now(), maxAge = PHOTO_MAX_AGE) => !!savedAt && now - savedAt >= 0 && now - savedAt < maxAge;
 
 const hasCacheStorage = () => typeof caches !== 'undefined';
-const isLectioPhoto = (url: string) => /^https:\/\/www\.lectio\.dk\/lectio\/\d+\/GetImage\.aspx\?/i.test(url);
+const isLectioPhoto = (url: string) => /^https:\/\/(?:www\.)?lectio\.dk\/lectio\/\d+\/GetImage\.aspx\?/i.test(url);
 
 // Many avatars mount at once: a few downloads at a time is plenty.
 let active = 0;
@@ -33,11 +32,8 @@ async function limited<R>(fn: () => Promise<R>): Promise<R> {
 /** Object URLs handed out this session, so every avatar of one photo shares one blob. */
 const objectUrls = new Map<string, Promise<string>>();
 
-// The phone app can't show a Lectio photo by its address (the web view doesn't send
-// the student's cookies to another site), so there a photo is always downloaded
-// here – kept in Cache Storage when the web view has it, else only for this run.
+// Without Cache Storage still use the session gate and keep the blob for this run.
 async function openCache(): Promise<Cache | null> {
-  if (!isMobile) return caches.open(CACHE);
   return hasCacheStorage() ? caches.open(CACHE).catch(() => null) : null;
 }
 
@@ -58,7 +54,7 @@ async function load(url: string): Promise<string> {
 
 /** A displayable URL for a Lectio photo: from the week-long cache when there, else downloaded and kept. */
 export function cachedPhotoUrl(url: string): Promise<string> {
-  if (!isLectioPhoto(url) || (!hasCacheStorage() && !isMobile)) return Promise.resolve(url);
+  if (!isLectioPhoto(url)) return Promise.resolve(url);
   let p = objectUrls.get(url);
   if (!p) {
     p = load(url).catch((error) => {
@@ -72,7 +68,7 @@ export function cachedPhotoUrl(url: string): Promise<string> {
 
 /**
  * The cached version of `url` once `enabled`. While it loads this is null;
- * if the cache can't be used it falls back to `url` itself.
+ * a failed download leaves the avatar showing initials.
  */
 export function useCachedPhoto(url: string | null | undefined, enabled = true): { src: string | null; failed: boolean } {
   const [state, setState] = useState<{ for: string; src: string | null; failed: boolean } | null>(null);
