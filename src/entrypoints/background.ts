@@ -280,7 +280,7 @@ export default defineBackground(() => {
       case 'feed:sync-now':
         return reply(
           (message.type === 'feed:enable' ? enableFeed() : message.type === 'feed:renew' ? disableFeed({ renew: true }) : Promise.resolve())
-            .then(() => read({ schoolId: message.schoolId, weekCount: 8 }))
+            .then((prepared) => prepared && !prepared.ok ? { error: prepared.message || 'Kalenderlinket kunne ikke klargøres.' } : read({ schoolId: message.schoolId, weekCount: 8 }))
             .then((r) => ('error' in r ? feedReadFailed(r.error) : syncFeed(r.weeks, Date.now(), r.feeds.assignments, { force: true }))),
         );
       case 'feed:disable':

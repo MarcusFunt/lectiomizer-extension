@@ -273,10 +273,16 @@ function CalendarLink() {
         <Switch
           label="Kalenderlink"
           checked={on}
-          disabled={!hosted || busy === 'toggle' || !settings.school?.id}
+          disabled={!hosted || !!feed.revocationPending || busy === 'toggle' || !settings.school?.id}
           onChange={(enabled) => run('toggle', { type: enabled ? 'feed:enable' : 'feed:disable' })}
         />
       </Row>
+      {feed.revocationPending && (
+        <div className="space-y-2 px-5 py-3" role="status">
+          <p>Opdateringer er stoppet. Det gamle link er ikke bekræftet slettet.</p>
+          <Button onClick={() => run('toggle', { type: 'feed:disable' })} disabled={!!busy}>Prøv at slette igen</Button>
+        </div>
+      )}
       {on && (
         <>
           <div className="space-y-3 px-5 mobile:px-4 py-4">

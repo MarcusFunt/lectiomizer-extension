@@ -98,3 +98,38 @@ describe('hosted feed upload with a fake provider and fake storage', () => {
     expect(fake.data.get(statusKey)).not.toMatchObject({ state: 'ok' });
   });
 });
+
+describe('calendar link deletion and renewal', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubEnv('WXT_VOTES_KEY', 'synthetic-client-key');
+    vi.stubGlobal('browser', { permissions: { contains: fake.consent } });
+    fake.data.clear();
+    fake.data.set(prefKey, config);
+    fake.send.mockReset().mockImplementation(async () => accepted());
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+  it.each([false, true])('revokes the old link before %s renewal resets its credentials', async (renew) => {
+    const { disableFeed } = await load();
+    await expect(disableFeed({ renew })).resolves.toMatchObject({ ok: true });
+    const [, options] = fake.send.mock.calls[0];
+    expect(options).toMatchObject({ method: 'DELETE', credentials: 'omit', cache: 'no-store' });
+    expect(JSON.parse(options.body)).toEqual({ token: config.token, write: config.write });
+    expect(fake.data.get(prefKey)).toMatchObject({ enabled: renew, token: renew ? expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) : '' });
+    expect(fake.data.get(prefKey)).not.toMatchObject({ token: config.token });
+  });
+  it('keeps the old revocation credentials after a failed deletion without updating the feed again', async () => {
+    fake.send.mockResolvedValueOnce(failure(503, 'unavailable'));
+    const { disableFeed, enableFeed, syncFeed } = await load();
+    await expect(disableFeed({ renew: true })).resolves.toMatchObject({ ok: false });
+    expect(fake.data.get(prefKey)).toMatchObject({ ...config, enabled: false, revocationPending: true });
+    await expect(enableFeed()).resolves.toMatchObject({ ok: false });
+    await expect(syncFeed([week()], now, [])).resolves.toMatchObject({ ok: false });
+    expect(fake.send).toHaveBeenCalledTimes(1);
+    await expect(disableFeed()).resolves.toMatchObject({ ok: true });
+    expect(fake.data.get(prefKey)).toMatchObject({ enabled: false, token: '', write: '' });
+    expect(fake.send.mock.calls.map(([, request]) => request.method)).toEqual(['DELETE', 'DELETE']);
+  });
+
+});

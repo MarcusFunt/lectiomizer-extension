@@ -23,3 +23,9 @@ Calendar tests use in-memory storage and fake providers. A full-range hosted fee
 - Worker tests simulate provider responses and exact signed-session expiry cutoffs. A required-but-unconfigured verification feature declines vote writes. No test connects to the actual verification provider or a school account.
 
 These checks do not certify every security boundary. Keep optional integrations off until they have an account-scoped validation pilot, and keep the README everyday-use warning in place.
+
+## Optional features
+- Teacher and room ratings: consent denial, independent concurrent votes sharing verification, session rejection and renewal, no retry after ambiguous failures, correct identifiers and credential policy. Worker tests cover server privacy thresholds, teacher opt-out, room namespace and verification expiry.
+- Local read-only MCP: real stdio/loopback bridge tests plus synthetic disconnect, token change, port change and in-flight result suppression. Not a live-account or remote-access test.
+- Calendar sharing: complete snapshots only, failure retention, same-snapshot deduplication, deletion and renewal; a failed remote deletion keeps revocation credentials and disables new uploads.
+- Messages and attachments, Assistant, iBog, and guest flows have separate synthetic tests. None of these tests validates a real deployment, publisher entitlement, school account, or public release.

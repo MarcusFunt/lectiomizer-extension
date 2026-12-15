@@ -65,6 +65,11 @@ export function startBridge(run: BridgeRunner): Promise<void> {
   return running;
 }
 
+async function currentBridge(prefs: BridgePrefs) {
+  const next = await loadBridge();
+  return next.enabled && next.token === prefs.token && next.port === prefs.port;
+}
+
 async function loop(run: BridgeRunner) {
   let failures = 0;
   for (;;) {
@@ -88,6 +93,7 @@ async function loop(run: BridgeRunner) {
       await sleep(3000);
       continue;
     }
+    if (!(await currentBridge(prefs))) continue;
     if (response.status === 401 || response.status === 403) {
       await setStatus({ state: 'waiting', message: 'MCP-serveren afviste nøglen. Tjek LECTIOMIZER_TOKEN.' });
       return;
@@ -106,17 +112,19 @@ async function loop(run: BridgeRunner) {
       continue;
     }
     // Calls run side by side; a slow document download shouldn't hold up the next question.
-    handle(base, headers, call, run);
+    if (!(await currentBridge(prefs))) continue;
+    void handle(base, headers, prefs, call, run).catch(() => {});
   }
 }
 
-async function handle(base: string, headers: Record<string, string>, call: BridgeCall, run: BridgeRunner) {
+async function handle(base: string, headers: Record<string, string>, prefs: BridgePrefs, call: BridgeCall, run: BridgeRunner) {
   let result: any;
   try {
     result = await run(call);
   } catch (error) {
     result = { ok: false, text: `Fejl: ${(error as Error)?.message || error}`, label: 'Fejl' };
   }
+  if (!(await currentBridge(prefs))) return;
   await setStatus({ calls: (status.calls || 0) + 1, lastCall: { name: call.name, at: Date.now(), ok: !!result?.ok } });
   try {
     await fetch(`${base}/bridge/result`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: call.id, result }) });
