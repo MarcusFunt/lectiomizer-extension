@@ -6,7 +6,7 @@
 // agent.ts's responses() yields. Pure functions plus fetch, so it runs in the
 // app page and in tests.
 import { ChatGPTError, readEvents } from './openai.js';
-import { TOOL_SPECS } from './tool-specs.js';
+import { CHAT_SPECS } from './tool-specs.js';
 import { retrying } from './agent';
 import { http } from '../http';
 
@@ -199,7 +199,7 @@ function portable(schema: any): any {
 }
 
 /** The tools as Chat Completions takes them: flat, no namespace. */
-export const CHAT_TOOLS = TOOL_SPECS.map((t: any) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: portable(t.parameters) } }));
+export const CHAT_TOOLS = CHAT_SPECS.map((t: any) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: portable(t.parameters) } }));
 
 const FILE_NOTE = (name: string) => `(The file${name ? ` ${name}` : ''} could not be sent: only images work with this provider.)`;
 
@@ -276,11 +276,11 @@ export function toMessages(instructions: string, input: any[]): any[] {
   return messages;
 }
 
-export function completionsBody({ model, effort, instructions, input, baseUrl }: { model: string; effort?: string; instructions: string; input: any[]; baseUrl: string }) {
+export function completionsBody({ model, effort, instructions, input, baseUrl, allowTools }: CompletionsRequest & { baseUrl: string }) {
   return {
     model,
     messages: toMessages(instructions, input),
-    tools: CHAT_TOOLS,
+    ...(allowTools === false ? {} : { tools: CHAT_TOOLS }),
     stream: true,
     ...(effort && supportsEffort(baseUrl, model) ? { reasoning_effort: effort } : {}),
   };
@@ -356,7 +356,7 @@ export interface KeyCredentials {
 }
 export type GetKey = () => Promise<KeyCredentials>;
 
-type CompletionsRequest = { model: string; effort?: string; instructions: string; input: any[] };
+type CompletionsRequest = { allowTools?: boolean; model: string; effort?: string; instructions: string; input: any[] };
 
 async function* streamOnce(request: CompletionsRequest, signal: AbortSignal | undefined, getKey: GetKey): AsyncGenerator<any> {
   const credentials = await getKey();

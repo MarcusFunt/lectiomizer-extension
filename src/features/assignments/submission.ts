@@ -61,6 +61,21 @@ export function submissionNeedsReview(href: string) {
   return !!key && uncertain.has(key);
 }
 
+/** Stop waiting without tearing down the transport's cookie-renewal lock. */
+async function untilAborted<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
+  let onAbort: () => void = () => {};
+  const cancelled = new Promise<never>((_, reject) => {
+    onAbort = () => reject(signal.reason);
+    if (signal.aborted) onAbort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([task, cancelled]);
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+}
+
 export async function submitAssignmentFile({ href, expectedStudent, file, comment, signal, fetcher }:{
   href: string; expectedStudent: string; file: File; comment: string; signal: AbortSignal; fetcher?: typeof fetch;
 }): Promise<SubmissionResult> {
@@ -98,8 +113,8 @@ export async function submitAssignmentFile({ href, expectedStudent, file, commen
       const current = AbortSignal.any([signal, AbortSignal.timeout(ms)]);
       current.throwIfAborted();
       const f = fetcher ?? ((u: string | URL | Request, opts?: RequestInit) => lectioFetch(String(u), opts));
-      const response = await f(target.href, { cache: 'no-store', credentials: 'include', redirect: 'manual',
-        referrerPolicy: 'no-referrer', headers: { 'cache-control': 'no-cache, no-store', pragma: 'no-cache' }, ...init, signal: current });
+      const response = await untilAborted(f(target.href, { cache: 'no-store', credentials: 'include', redirect: 'manual',
+        referrerPolicy: 'no-referrer', headers: { 'cache-control': 'no-cache, no-store', pragma: 'no-cache' }, ...init, signal: current }), current);
       current.throwIfAborted();
       return { response, current };
     };

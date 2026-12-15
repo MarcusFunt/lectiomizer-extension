@@ -8,10 +8,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/states';
 import { cn } from '@/lib/cn';
 import { isMobile } from '@/lib/platform';
-import { fieldName, keyOf, read, recipientSources, useCompose, useDirectory } from './data';
+import { fieldName, keyOf, read, recipientSources, useCompose, useDirectory, useSendMessage } from './data';
 import { fold, searchDirectory, withSignature } from './model';
 import { useDraft } from './drafts';
 import { composeDraftId, insertTemplate, isEmptyDraft, isSavedDraftId, savedDraftId, type Draft, type DraftRecipient } from './local';
+import { AttachButton, MessageFiles, useMessageFiles } from './MessageFiles';
 import { TemplateMenu } from './Templates';
 import { FormatBar, useFormatting } from './Format';
 import { useSettings } from '@/lib/settings';
@@ -96,6 +97,7 @@ function ComposeForm({
 }) {
   const client = useQueryClient();
   const action = useLectioAction(loaded, read);
+  const sendAction = useSendMessage(loaded);
   const { settings } = useSettings();
   const toRef = useRef<HTMLInputElement>(null);
   const subjectRef = useRef<HTMLInputElement>(null);
@@ -108,6 +110,7 @@ function ComposeForm({
   const [active, setActive] = useState(0);
   const [pending, setPending] = useState<null | { type: 'add'; title: string } | { type: 'remove'; index: number } | { type: 'send' }>(null);
   const [error, setError] = useState('');
+  const selection = useMessageFiles(() => setError(''));
   const mounted = useRef(true);
   useEffect(
     () => () => {
@@ -181,6 +184,7 @@ function ComposeForm({
     setRequeue([]);
     drafts.discard();
     if (savedDraft) return onClose();
+    selection.clear();
     setRestored(null);
     setSubject('');
     setBody('');
@@ -289,22 +293,12 @@ function ComposeForm({
     }
     setError('');
     setPending({ type: 'send' });
-    const fields: Record<string, string> = {
-      ...keep(),
-      [fieldName(compose.body)]: withSignature(body, settings.messageSignature),
-    };
-    if (noReply && compose.noReply) fields[fieldName(compose.noReply.input)] = 'on';
     // mutateAsync: the draft is dropped even if the pane closed while sending.
     const discard = drafts.discard;
-    action
-      .mutateAsync({ element: compose.send, fields })
+    sendAction
+      .mutateAsync({ subject, body: withSignature(body, settings.messageSignature), noReply, files: selection.files })
       .then(
-        (next) => {
-          const again = next.data.compose;
-          if (again) {
-            setError(again.errors.join(' ') || 'Lectio sendte ikke beskeden. Tjek felterne, eller skriv beskeden i Lectio.');
-            return;
-          }
+        () => {
           discard();
           client.removeQueries({ queryKey: keyOf(loaded.url), exact: true });
           client.invalidateQueries({
@@ -338,7 +332,7 @@ function ComposeForm({
 
   return (
     <form
-      className="flex min-h-0 flex-1 flex-col"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto"
       onSubmit={(e) => {
         e.preventDefault();
         send();
@@ -486,7 +480,10 @@ function ComposeForm({
         </div>
       </div>
       {/* Body */}
-      <FormatBar fmt={fmt} disabled={sending} className="border-b border-border px-3 py-1" />
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-1">
+        <FormatBar fmt={fmt} disabled={sending} />
+        {compose.chooser && <AttachButton onPick={selection.add} disabled={sending} />}
+      </div>
       <textarea
         ref={bodyRef}
         value={body}
@@ -509,6 +506,7 @@ function ComposeForm({
       />
       {/* Footer */}
       <div className="space-y-2 border-t border-border px-4 py-3">
+        <MessageFiles selection={selection} attached={compose.files} disabled={sending} />
         {restored && (
           <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-fg-muted">
             <span>
@@ -525,7 +523,7 @@ function ComposeForm({
                 Fjern dem
               </button>
             )}
-            <button type="button" onClick={discardDraft} className="font-medium text-fg underline-offset-2 hover:underline">
+            <button type="button" onClick={discardDraft} disabled={sending} className="font-medium text-fg underline-offset-2 hover:underline">
               {savedDraft ? 'Slet kladden' : 'Kassér kladden'}
             </button>
           </p>
@@ -534,7 +532,7 @@ function ComposeForm({
         <div className="flex flex-wrap items-center gap-3">
           {compose.noReply && (
             <label className="flex cursor-pointer items-center gap-2 text-[13px] text-fg-muted select-none mobile:min-h-10 mobile:text-[14px]">
-              <input type="checkbox" checked={noReply} onChange={(e) => setNoReply(e.target.checked)} className="size-4 accent-[var(--color-accent)] mobile:size-5" />
+              <input type="checkbox" checked={noReply} disabled={sending} onChange={(e) => setNoReply(e.target.checked)} className="size-4 accent-[var(--color-accent)] mobile:size-5" />
               {compose.noReply.label}
             </label>
           )}

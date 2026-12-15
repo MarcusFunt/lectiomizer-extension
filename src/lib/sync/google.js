@@ -3,6 +3,8 @@
 // calendar it creates, never the user's other calendars.
 import { DEADLINE, TIME_ZONE, SOURCE, lessonToEvent, planDeadlines, planSync, wantedDeadlines } from './events.js';
 
+import { hasCompleteWeek } from './week-coverage.js';
+
 const API = 'https://www.googleapis.com/calendar/v3';
 export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
 const SCOPES = [CALENDAR_SCOPE, 'email'];
@@ -100,7 +102,9 @@ export function createClient({ getToken, fetch = globalThis.fetch, wait = ms => 
       const reason = error.errors?.[0]?.reason || '';
       if (response.status === 401 && !renewed) { refresh = renewed = true; continue; }
       const limited = response.status === 429 || response.status >= 500 || /rateLimitExceeded/i.test(reason);
-      if (limited && attempt < 4) { await wait(500 * 2 ** attempt); continue; }
+      // A create may have reached Google even when the response says it failed.
+      const canRepeat = ['GET', 'HEAD', 'PUT', 'DELETE'].includes(method);
+      if (limited && canRepeat && attempt < 4) { await wait(500 * 2 ** attempt); continue; }
       throw new GoogleError(error.message || `Google svarede ${response.status}`, { status: response.status, reason, reconnect: response.status === 401 });
     }
   }
@@ -140,9 +144,18 @@ async function listEvents(client, calendarId, from, to) {
 
 async function pool(tasks, size) {
   let next = 0;
+  let failure = null;
   await Promise.all(Array.from({ length: Math.min(size, tasks.length) }, async () => {
-    while (next < tasks.length) await tasks[next++]();
+    while (!failure && next < tasks.length) {
+      try {
+        await tasks[next++]();
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
   }));
+  // Leave the caller's sync lock held until all writes we started have settled.
+  if (failure) throw failure.error;
 }
 
 const shift = (date, days) => {
@@ -171,6 +184,7 @@ async function listDeadlineEvents(client, calendarId) {
 // Assignment deadlines as events in the same calendar. `assignments` is the
 // assignment feed (feeds.js) – pass [] to remove every deadline event.
 export async function syncDeadlines(client, { calendarId, assignments, now = Date.now() }) {
+  if (!Array.isArray(assignments)) throw new TypeError('En bekræftet afleveringsliste mangler.');
   const desired = wantedDeadlines(assignments, now);
   const plan = planDeadlines(desired, await listDeadlineEvents(client, calendarId));
   const events = `/calendars/${enc(calendarId)}/events`;
@@ -185,10 +199,11 @@ export async function syncDeadlines(client, { calendarId, assignments, now = Dat
 
 // weeks: [{ dates: ['YYYY-MM-DD', …], lessons }] read from Lectio.
 export async function syncCalendar(client, { calendarId, weeks, cancelled = true }) {
-  const dates = new Set(weeks.flatMap(week => Array.isArray(week?.dates) ? week.dates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)) : []));
+  const complete = weeks.filter((week) => hasCompleteWeek(week));
+  const dates = new Set(complete.flatMap(week => week.dates));
   if (!dates.size) return { lessons: 0, added: 0, updated: 0, removed: 0 };
   const desired = new Map();
-  for (const lesson of weeks.flatMap(week => Array.isArray(week?.lessons) ? week.lessons : [])) {
+  for (const lesson of complete.flatMap(week => week.lessons)) {
     if (!cancelled && lesson?.status === 'cancelled') continue;
     const event = lessonToEvent(lesson);
     if (event && dates.has(event.date) && !desired.has(event.id)) desired.set(event.id, event);

@@ -2,6 +2,7 @@
 // access token lives in session storage (memory only, gone when the browser
 // closes); silent renewal uses the saved Google email as login hint.
 import { browser } from 'wxt/browser';
+import { hasCompleteWeek } from './week-coverage.js';
 import { GoogleError, authorize, createClient, ensureCalendar, syncCalendar, syncDeadlines } from './google.js';
 import { weeksFrom } from '../lectio/readers/schedule.js';
 import { BUILT_IN_CLIENT_ID, loadPrefs, savePrefs, saveCalendarStatus } from './store';
@@ -120,8 +121,11 @@ export function syncToGoogle(weeks: Week[], now = Date.now(), assignments?: unkn
   const run = running.then(async () => {
     const prefs = await loadPrefs();
     if (!prefs.connected) return { ok: false };
-    const wanted = new Set(weeksFrom(new Date(now), prefs.weeks).map((w: { dates: string[] }) => w.dates[0]));
-    const read = weeks.filter((w) => !w.error && wanted.has(w.dates[0]));
+    const wanted = new Map<string, string[]>(weeksFrom(new Date(now), prefs.weeks).map((w: { dates: string[] }) => [w.dates[0], w.dates]));
+    const read = [...new Map(weeks.flatMap((week) => {
+      const expected = wanted.get(week?.dates?.[0]);
+      return expected && hasCompleteWeek(week, expected) ? [[expected[0], week] as const] : [];
+    })).values()];
     const unread = prefs.weeks - read.length;
     if (!read.length) return { ok: false };
     const finish = (patch: object) => saveCalendarStatus({ checkedAt: Date.now(), ...patch });

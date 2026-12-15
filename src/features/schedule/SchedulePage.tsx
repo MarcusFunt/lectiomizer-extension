@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen, CalendarPlus, CalendarX2, ChevronLeft, ChevronRight, Clock, Columns2, ExternalLink, Loader2, Lock, StickyNote, X } from 'lucide-react';
+import { BookOpen, CalendarPlus, CalendarX2, ChevronDown, ChevronLeft, ChevronRight, Clock, Columns2, ExternalLink, Loader2, Lock, StickyNote, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { isMobile } from '@/lib/platform';
 import { getPage } from '@/lib/lectio/client';
@@ -11,6 +11,7 @@ import { readDayNotes, readSchedule } from '@/lib/lectio/readers/schedule.js';
 import { Page, PageHeader, usePageBar } from '@/components/ui/page';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { CalendarPopover, parseDay } from '@/components/ui/date-picker';
 import { Card } from '@/components/ui/card';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -185,7 +186,8 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
         ? days[days.length - 1].index
         : days.some((d) => d.index === picked.index)
           ? picked.index
-          : fallback
+          // A day the week doesn't show (a free weekend): the last shown day before it.
+          : (days.filter((d) => d.index < picked.index).at(-1)?.index ?? fallback)
       : fallback;
   const selectedDay = days.find((d) => d.index === selected) ?? days[0];
   const onEdge = (dir: -1 | 1) => {
@@ -208,6 +210,15 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
     setPicked({ week: weekParam(shiftWeek(shown, dir)), index: selected });
     setJump((n) => n + 1);
     go(dir);
+  };
+  /** A day picked in the calendar: its week, and on the phone that day. */
+  const jumpTo = (key: string) => {
+    const date = parseDay(key);
+    if (!date) return;
+    const ref = weekOf(date);
+    setPicked({ week: weekParam(ref), index: (date.getDay() + 6) % 7 });
+    setJump((n) => n + 1);
+    if (!sameWeek(ref, shown)) setParams((p) => { const next = new URLSearchParams(p); next.set('week', weekParam(ref)); return next; }, { replace: true });
   };
   const [notesFor, setNotesFor] = useState<number | null | undefined>(undefined);
 
@@ -242,6 +253,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
           onSelect={showDay}
           onWeek={changeWeek}
           onNotes={setNotesFor}
+          onJump={jumpTo}
           chips={
             (past || (own && holds.hidden.length > 0) || compareChip) && (
               <>
@@ -286,7 +298,17 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
         eyebrow={eyebrow}
         title={
           <span className="flex items-center gap-3">
-            <span className="tabular-nums">Uge {shown.week}</span>
+            <CalendarPopover value={dayKey(selectedDay.date)} onChange={jumpTo} marked={weekKeys} label="Gå til dato">
+              <button
+                type="button"
+                title="Gå til dato"
+                aria-label={`Uge ${shown.week}, gå til dato`}
+                className="-mx-1.5 inline-flex items-center gap-1 rounded-lg px-1.5 tabular-nums transition-colors outline-none hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-accent/25 data-[state=open]:bg-surface-2 print:pointer-events-none"
+              >
+                Uge {shown.week}
+                <ChevronDown className="size-5 translate-y-px text-fg-subtle print:hidden" />
+              </button>
+            </CalendarPopover>
             {past ? (
               <Badge tone="warning" className="translate-y-px">{termLabel(term!.year)}</Badge>
             ) : (

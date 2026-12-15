@@ -44,8 +44,7 @@ export function StudentCardView() {
   const lectioUrl = pageUrl(school, PATHS.studentCard);
   const card = loaded?.data;
   const [side, setSide] = useState<'photo' | 'qr'>('photo');
-  // Lectio's pictures need the student's session; the phone app downloads them (lectio-media.ts).
-  const qr = useLectioSrc(useFreshUrl(card?.qr ?? null, card?.qrRefreshMs ?? null));
+  const qr = useLectioSrc(useFreshUrl(side === 'qr' ? card?.qr ?? null : null, card?.qrRefreshMs ?? null));
   const photo = useLectioSrc(card?.photo);
   const logo = useLectioSrc(card?.logo);
   const now = useClock();

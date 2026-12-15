@@ -5,6 +5,22 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.4.4
+
+- Du kan nu søge efter fag og hold under Opgaver og se, hvor mange opgaver hvert hold har i den valgte fane.
+- Du kan nu bede assistenten om at opsummere sider fra dine iBøger direkte i læseren, på moduler og under Lektier.
+
+## 2.4.3
+
+- Du kan nu vedhæfte flere filer i nye beskeder og svar.
+- Når du åbner et iBog-link fra Lectio, kommer du direkte til den valgte side og kan se sidetallet.
+- Du kan nu vælge datoen i en kalender, når du opretter eller redigerer en privat aftale.
+- Du bliver sjældnere logget ud, når du har Lectiomizer åben i flere faner.
+
+## 2.4.2
+
+- Lærerbedømmelser og lokalebedømmelser virker igen, så du kan se og give 👍/👎.
+
 ## 2.4.1
 
 - Dialoger, menuer og paneler åbner og lukker mere glidende, og knapper og kontakter reagerer tydeligere, når du trykker.

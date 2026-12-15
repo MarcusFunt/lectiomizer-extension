@@ -91,8 +91,8 @@
   }
 
   /* ---------- The now-line: the clock follows your scroll through the school day ----------
-     Each .slot carries data-start/data-end. The line sits at the bottom of the sticky week
-     header; whatever lesson block is under it becomes "Nu", like the current lesson in the app. */
+     The clock follows the line under the sticky week header. "Nu" follows the reading
+     position farther down the screen, while the lesson title is still in view. */
   const nowline = $('nowline');
   const nowTime = $('now-time');
   const slots = [...document.querySelectorAll('.slot[data-start]')];
@@ -101,12 +101,17 @@
     const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
     const lessons = [...document.querySelectorAll('.slot .lesson')];
     let marks = [];
+    let lessonBounds = [];
     let lineY = 0;
     const measure = () => {
       lineY = nowline.getBoundingClientRect().top;
       marks = slots.map((el) => {
         const r = el.getBoundingClientRect();
         return { top: r.top + scrollY, bottom: r.bottom + scrollY, start: toMin(el.dataset.start), end: toMin(el.dataset.end) };
+      });
+      lessonBounds = lessons.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { el, top: r.top + scrollY, bottom: r.bottom + scrollY };
       });
     };
     // Minutes at document position y: inside a slot, interpolate start → end; between slots,
@@ -132,18 +137,18 @@
       const minutes = override ?? timeAt(y);
       const whole = Math.floor(minutes);
       if (whole !== shown) { shown = whole; nowTime.textContent = fmt(whole); }
-      // The lesson being read: the first block reaching a probe a little below the line, so
-      // its "Nu" tag is in view rather than tucked under the sticky week header.
-      const probe = lineY + Math.min(160, innerHeight * 0.18);
+      // Prefer the newest row to reach the middle, even beside a taller lesson.
+      // Keep the hero selected at the top on tall screens.
+      const middle = y + (innerHeight - lineY) / 2;
       let hit = null;
-      for (const el of lessons) {
-        const r = el.getBoundingClientRect();
-        if (r.bottom > probe && r.top <= probe) { hit = el; break; }
+      for (const lesson of lessonBounds) {
+        if (lesson.top <= middle && lesson.bottom > y && (!hit || lesson.top > hit.top)) hit = lesson;
       }
-      if (hit !== current) {
+      const next = scrollY <= 0 ? lessons[0] : hit?.el;
+      if (next !== current) {
         current?.classList.remove('is-now');
-        hit?.classList.add('is-now');
-        current = hit;
+        next?.classList.add('is-now');
+        current = next;
       }
     };
     let ticking = false;

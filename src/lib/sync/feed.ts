@@ -9,6 +9,7 @@
 import { getItem, setItem } from '../storage';
 import { http } from '../http';
 import { VOTES_API } from '../votes-host';
+import { hasCompleteWeek } from './week-coverage.js';
 import { weeksFrom } from '../lectio/readers/schedule.js';
 import { buildIcs, type IcsDeadline } from '@/features/schedule/ics';
 import { loadPrefs, type FeedItem, type Lesson, type SyncPrefs } from './store';
@@ -78,10 +79,10 @@ export type FeedBuild = { ics: string; hash: string; lessons: number; deadlines:
  * otherwise vanish from the student's calendar until the next check.
  */
 export function buildFeed(weeks: Week[], prefs: Pick<SyncPrefs, 'weeks' | 'cancelled' | 'deadlines'>, assignments: unknown, now: number): FeedBuild {
-  const wanted: string[] = weeksFrom(new Date(now), prefs.weeks).map((w: { dates: string[] }) => w.dates[0]);
-  const byStart = new Map(weeks.map((w) => [w.dates[0], w]));
-  const read = wanted.map((d) => byStart.get(d));
-  const missing = read.filter((w) => !w || w.error).length;
+  const wanted: string[][] = weeksFrom(new Date(now), prefs.weeks).map((w: { dates: string[] }) => w.dates);
+  const byStart = new Map(weeks.filter(w => Array.isArray(w?.dates) && w.dates.length > 0).map(w => [w.dates[0], w]));
+  const read = wanted.map((dates) => byStart.get(dates[0]));
+  const missing = read.filter((w, index) => !hasCompleteWeek(w, wanted[index])).length;
   if (missing) return { problem: `${missing} ${missing === 1 ? 'uge kunne' : 'uger kunne'} ikke læses, så kalenderen blev ikke opdateret. Prøver igen ved næste tjek.` };
   if (prefs.deadlines && !Array.isArray(assignments)) return { problem: 'Afleveringerne kunne ikke læses, så kalenderen blev ikke opdateret. Prøver igen ved næste tjek.' };
   const lessons: Lesson[] = read.flatMap((w) => w!.lessons || []).filter((l) => prefs.cancelled || l.status !== 'cancelled');
