@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { UploadedEditorFile } from '@/lib/lectio/client';
+import { isMac, shortcut } from '@/lib/platform';
 import { fileLinkHtml, imageHtml, tableHtml } from './feedback-html';
 import { deferLectioImages, loadLectioImages, withoutBlobSrc } from '@/components/lectio-media';
 
@@ -386,8 +387,8 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
           if ((e.target as HTMLElement).closest('button')) e.preventDefault();
         }}
       >
-        <Tool label="Fortryd (Ctrl+Z)" onClick={() => exec('undo')}><Undo2 /></Tool>
-        <Tool label="Gentag (Ctrl+Y)" onClick={() => exec('redo')}><Redo2 /></Tool>
+        <Tool label={`Fortryd (${shortcut('Z')})`} onClick={() => exec('undo')}><Undo2 /></Tool>
+        <Tool label={`Gentag (${isMac ? '⌘⇧Z' : 'Ctrl+Y'})`} onClick={() => exec('redo')}><Redo2 /></Tool>
         <Sep />
         <div className="relative">
           <button
@@ -421,9 +422,9 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
           )}
         </div>
         <Sep />
-        <Tool label="Fed (Ctrl+B)" active={state.bold} onClick={() => exec('bold')}><Bold /></Tool>
-        <Tool label="Kursiv (Ctrl+I)" active={state.italic} onClick={() => exec('italic')}><Italic /></Tool>
-        <Tool label="Gennemstreget (Ctrl+Shift+X)" active={state.strike} onClick={() => exec('strikeThrough')}><Strikethrough /></Tool>
+        <Tool label={`Fed (${shortcut('B')})`} active={state.bold} onClick={() => exec('bold')}><Bold /></Tool>
+        <Tool label={`Kursiv (${shortcut('I')})`} active={state.italic} onClick={() => exec('italic')}><Italic /></Tool>
+        <Tool label={`Gennemstreget (${isMac ? '⌘⇧X' : 'Ctrl+Shift+X'})`} active={state.strike} onClick={() => exec('strikeThrough')}><Strikethrough /></Tool>
         <Tool label="Sænket skrift" active={state.sub} onClick={() => exec('subscript')} className="hidden sm:flex"><Subscript /></Tool>
         <Tool label="Hævet skrift" active={state.sup} onClick={() => exec('superscript')} className="hidden sm:flex"><Superscript /></Tool>
         <div className="relative">
