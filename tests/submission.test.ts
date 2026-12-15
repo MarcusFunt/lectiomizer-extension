@@ -197,3 +197,18 @@ describe('verified single-file hand-in', () => {
     expect(posts(fetcher)).toHaveLength(2);
   });
 });
+
+
+it('keeps an uncertain hand-in blocked only in the current app instance', async () => {
+  vi.resetModules();
+  const current = await import('@/features/assignments/submission');
+  const fetcher = mock({ afterFailure: true });
+  const result = await current.submitAssignmentFile({ href: url, expectedStudent: '9', file, comment: 'note', signal: new AbortController().signal, fetcher });
+  expect(result).toEqual({ status: 'unknown' });
+  expect(current.submissionNeedsReview(url)).toBe(true);
+  await expect(current.submitAssignmentFile({ href: url, expectedStudent: '9', file, comment: 'note', signal: new AbortController().signal, fetcher })).resolves.toEqual({ status: 'unknown' });
+  expect(posts(fetcher)).toHaveLength(2);
+  vi.resetModules();
+  const restarted = await import('@/features/assignments/submission');
+  expect(restarted.submissionNeedsReview(url)).toBe(false);
+});

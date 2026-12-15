@@ -29,5 +29,3 @@ These checks do not certify every security boundary. Keep optional integrations 
 - Local read-only MCP: real stdio/loopback bridge tests plus synthetic disconnect, token change, port change and in-flight result suppression. Not a live-account or remote-access test.
 - Calendar sharing: complete snapshots only, failure retention, same-snapshot deduplication, deletion and renewal; a failed remote deletion keeps revocation credentials and disables new uploads.
 - Messages and attachments, Assistant, iBog, and guest flows have separate synthetic tests. None of these tests validates a real deployment, publisher entitlement, school account, or public release.
-
-The packaged Chromium hand-in smoke test reloads the assignment with an unresolved marker, verifies there is no resend, and simulates a late receipt. The explicit check finds that receipt without making a write. The journal fault tests also ensure a failed local save prevents the final hand-in request.

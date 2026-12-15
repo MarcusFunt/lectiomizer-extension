@@ -8,7 +8,6 @@ import type { AssignmentData } from '@/features/assignments/model';
 
 const mocks = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('@/features/assignments/submission', () => ({
-  restoreSubmissionReview: async () => false,
   submissionNeedsReview: () => false,
   submissionProblem: 'Afleveringen er ikke bekræftet. Tjek Lectio før du prøver igen.',
   submitAssignmentFile: mocks.send,
@@ -31,7 +30,7 @@ async function app(options: { offline?: boolean; student?: string } = {}) {
   </QueryClientProvider>));
   return {
     target,
-    button: () => [...target.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === 'Aflever dokument')!,
+    button: () => target.querySelector<HTMLButtonElement>('button:not([aria-label])')!,
     async pick() {
       const input = target.querySelector<HTMLInputElement>('input[type=file]')!;
       Object.defineProperty(input, 'files', { value: [file] });

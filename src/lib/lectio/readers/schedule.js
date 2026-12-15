@@ -70,7 +70,7 @@ export function readSchedule(doc) {
     const lesson = readScheduleLesson(brick);
     // A partly unreadable timetable is not an empty/removed lesson. Preserve
     // its previous snapshot (and Google events) until the entire week is read.
-    if (!lesson && brick.hasAttribute('href')) throw new ReaderError('Et modul i skemaet kunne ikke læses');
+    if (!lesson) throw new ReaderError('Et modul i skemaet kunne ikke læses');
     if (lesson && !lessons.has(lesson.id)) lessons.set(lesson.id, lesson);
   }
   return Array.from(lessons.values());
