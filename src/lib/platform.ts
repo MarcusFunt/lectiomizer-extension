@@ -19,6 +19,11 @@ export const isNativeShell: boolean = isMobile && !!(globalThis as any).Capacito
  */
 export const isLiveMobile: boolean = isNativeShell && (import.meta.env.PROD || import.meta.env.VITE_LECTIO === 'live');
 
+/** A Mac, iPhone or iPad: shortcuts use ⌘ there and Ctrl everywhere else (Linux, Windows, ChromeOS). */
+export const isMac: boolean = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+/** The modifier as it should be shown: `shortcut('K')` is ⌘K on a Mac and Ctrl+K elsewhere. */
+export const shortcut = (key: string) => (isMac ? `⌘${key}` : `Ctrl+${key}`);
+
 /** What this build can do. Pages hide what it can't; in the extension everything is on. */
 export const can = {
   /** Google Calendar sync (extension `identity` API; Google refuses sign-in in an embedded web view). */
