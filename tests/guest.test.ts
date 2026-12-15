@@ -71,3 +71,60 @@ describe('guest data reads', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('guest rejection and partition contract', () => {
+  const request = () => new AbortController().signal;
+  const homework = home.replace('forside.aspx', 'material_lektieoversigt.aspx');
+  const valid = () => html(page('42') + '<table id="x_LektieOverblikGV"></table>', homework);
+
+  it.each(['', 'abc', '12 3', '1234567', '123/124', '123?foo=1'])('makes no request for an invalid school value %j', async (school) => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(readGuest(school, 'schedule', undefined, request(), fetcher)).rejects.toThrow();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each([302, 401, 403, 404, 429, 500, 503])('stops cleanly on latest home HTTP %s', async (status) => {
+    const reply = new Response(page('42'), { status });
+    Object.defineProperty(reply, 'url', { value: home });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(reply);
+    await expect(readGuest('123', 'homework', undefined, request(), fetcher)).rejects.toThrow();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['missing account marker', '<p>Unknown owner</p>'],
+    ['different student', page('43')],
+    ['wrong role', page('42').replace('type=elev','type=laerer')],
+    ['wrong school', page('42').replace('SkemaNy.aspx','/lectio/124/SkemaNy.aspx')],
+  ])('does not disclose homework when the data page has %s', async (_title, body) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(html(page('42')))
+      .mockResolvedValueOnce(html(body + '<table id="x_LektieOverblikGV"></table>', homework));
+    await expect(readGuest('123', 'homework', '42', request(), fetcher)).rejects.toThrow();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('distinguishes a missing homework table from a verified empty list', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(html(page('42')))
+      .mockResolvedValueOnce(html(page('42'), homework))
+      .mockResolvedValueOnce(html(page('42')));
+    await expect(readGuest('123', 'homework', '42', request(), fetcher)).rejects.toThrow();
+    fetcher.mockReset().mockResolvedValueOnce(html(page('42'))).mockResolvedValueOnce(valid()).mockResolvedValueOnce(html(page('42')));
+    await expect(readGuest('123', 'homework', '42', request(), fetcher)).resolves.toEqual({ owner: '42', rows: [] });
+  });
+
+  it('does not fetch an assignment after a verified previous guest no longer matches', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(html(page('43')));
+    await expect(readGuest('123', 'assignments', '42', request(), fetcher)).rejects.toThrow();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards a response delivered after the guest is cleared', async () => {
+    const controller = new AbortController();
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(html(page('42'))).mockImplementationOnce(async () => {
+      controller.abort();
+      return valid();
+    });
+    await expect(readGuest('123', 'homework', '42', controller.signal, fetcher)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+});

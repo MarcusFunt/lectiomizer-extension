@@ -65,6 +65,8 @@ try {
   const permitted = await evaluate(reg, 'chrome.extension.isAllowedIncognitoAccess()');
   assert.equal(permitted, true, 'test browser must grant access only to the isolated extension');
   const snapshot = await evaluate(reg, 'chrome.storage.local.get(null)');
+  await evaluate(reg, 'chrome.storage.sync.set({ qaGuestSyncMarker: "unchanged synthetic sync state" })');
+  const syncSnapshot = await evaluate(reg, 'chrome.storage.sync.get(null)');
   const regularApp = (await send('Target.createTarget', { url: 'chrome-extension://' + loaded.id + '/app.html' })).targetId;
   const regApp = (await send('Target.attachToTarget', {targetId: regularApp, flatten:true})).sessionId;
   await wait(() => evaluate(regApp, "[...document.querySelectorAll('button')].some(b=>b.textContent.includes('Fortsæt som gæst'))"));
@@ -104,11 +106,12 @@ try {
   await evaluate(incog, "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Afslut gæstevisning')).click()");
   await wait(() => evaluate(incog, "!!document.body.textContent.includes('Gæstevisningen er ryddet') && !document.querySelector('#guest-results')"));
   assert.deepEqual(await evaluate(reg, 'chrome.storage.local.get(null)'), snapshot);
+  assert.deepEqual(await evaluate(reg, 'chrome.storage.sync.get(null)'), syncSnapshot);
   assert.deepEqual(await evaluate(incog, '[localStorage.length,sessionStorage.length]'), [0,0]);
   const privateAppTab = await evaluate(incog, 'chrome.tabs.getCurrent().then(t=>chrome.tabs.create({windowId:t.windowId, url:chrome.runtime.getURL("app.html")})).then(t=>t.id)');
   await wait(async () => await evaluate(incog, 'chrome.tabs.get(' + privateAppTab + ').then(t=>t.url.endsWith("/guest.html"))'));
   assert.deepEqual(await evaluate(reg, "chrome.storage.local.get('qaOwnerMarker')"), marker);
-  console.log('Synthetic guest homework loaded and cleared without changing the saved-profile marker.');
+  console.log('Synthetic guest homework loaded and cleared without changing local or sync storage in the saved profile.');
 } finally {
   try { await send('Browser.close'); } catch { chrome.kill(); }
 }

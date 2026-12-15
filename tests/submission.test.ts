@@ -13,21 +13,28 @@ const page = (docs = '', action = url) => meta() + '<form id="aspnetForm" action
   (docs ? '<tr><td>15/12-2026 10:00</td><td>Test</td><td>' + docs + '</td></tr>' : '') + '</table></form>';
 const response = (href: string, body: string, status = 200) =>
   Object.defineProperty(new Response(body, { status }), 'url', { value: href });
-function mock({ after = link('4321'), before = link('42'), otherOwner = false, lostPost = false, action = url, uploadId = 'DT4321', afterFailure = false } = {}) {
+function mock({ after = link('4321'), before = link('42'), otherOwner = false, lostPost = false, action = url, uploadId = 'DT4321', afterFailure = false,
+  homeBody = meta(), homeStatus = 200, uploadStatus = 200, uploadBody = '',
+  assignmentPage = page, receiptUrl = url, receiptStatus = 200, postStatus = 200,
+  afterUpload = () => {}, afterWrite = () => {} } = {}) {
   let homes = 0;
   let posted = false;
   return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const href = String(input);
     expect(init).toMatchObject({ cache: 'no-store', redirect: 'manual' });
-    if (href === base + 'forside.aspx') return response(href, meta(++homes > 1 && otherOwner ? '10' : '9'));
-    if (href === base + 'dokumentupload.aspx') return response(href, JSON.stringify({ serializedId: uploadId }));
+    if (href === base + 'forside.aspx') return response(href, ++homes > 1 && otherOwner ? meta('10') : homeBody, homeStatus);
+    if (href === base + 'dokumentupload.aspx') {
+      afterUpload();
+      return response(href, uploadBody || JSON.stringify({ serializedId: uploadId }), uploadStatus);
+    }
     if (init?.method === 'POST') {
       posted = true;
+      afterWrite();
       if (lostPost) throw new TypeError('connection lost');
-      return response(href, page(link('4321'))); // Even a receipt-looking POST response isn't independent evidence.
+      return response(href, page(link('4321')), postStatus); // Even a receipt-looking POST response isn't independent evidence.
     }
     if (posted && afterFailure) throw new TypeError('offline');
-    return response(href, page(posted ? after : before, action));
+    return response(posted ? receiptUrl : href, assignmentPage(posted ? after : before, action), posted ? receiptStatus : 200);
   });
 }
 const file = new File(['report'], 'report.pdf', { type: 'application/pdf' });
@@ -98,5 +105,95 @@ describe('verified single-file hand-in', () => {
     const fetcher = mock({ uploadId: 'not-an-id' });
     await expect(run(fetcher)).rejects.toThrow();
     expect(posts(fetcher)).toHaveLength(1);
+  });
+
+  it.each([401, 403, 404, 429, 500, 503])('stops before uploading if the live account probe returns %s', async (homeStatus) => {
+    const fetcher = mock({ homeStatus });
+    await expect(run(fetcher)).rejects.toThrow();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(posts(fetcher)).toHaveLength(0);
+  });
+
+  it.each([
+    ['no student marker', '<p>Unknown</p>'],
+    ['login form', '<input type="password">' + meta()],
+    ['wrong student', meta('10')],
+    ['two student markers', meta() + meta('10')],
+    ['different school', meta().replace('/111/', '/112/')],
+    ['non-student role', meta().replace('type=elev','type=laerer')],
+  ])('does not upload with %s on the home page', async (_label, homeBody) => {
+    const fetcher = mock({ homeBody });
+    await expect(run(fetcher)).rejects.toThrow();
+    expect(posts(fetcher)).toHaveLength(0);
+  });
+
+  it.each([401, 403, 413, 429, 500, 503])('does not send the final form after upload HTTP %s', async (uploadStatus) => {
+    const fetcher = mock({ uploadStatus });
+    await expect(run(fetcher)).rejects.toThrow();
+    expect(posts(fetcher).map(([href]) => href)).toEqual([base + 'dokumentupload.aspx']);
+  });
+
+  it.each(['null', '{}', '{"serializedId":4321}', '{"serializedId":"DT"}', '<p>Unexpected HTML</p>'])
+    ('does not use an invalid upload response: %s', async (uploadBody) => {
+      const fetcher = mock({ uploadBody });
+      await expect(run(fetcher)).rejects.toThrow();
+      expect(posts(fetcher)).toHaveLength(1);
+    });
+
+  it.each([
+    ['closed assignment', (html: string) => html.replace('id="ElectronicHandInPanel"', 'id="Closed"')],
+    ['group assignment', (html: string) => html.replace('</form>', '<table id="groupMembersGV"></table></form>')],
+    ['missing ASP.NET form', (html: string) => html.replace('id="aspnetForm"', 'id="otherForm"')],
+    ['unknown assignment markup', (html: string) => html.replace('Opgavetitel', 'Other')],
+  ])('fails before upload on %s', async (_label, change) => {
+    const fetcher = mock({ assignmentPage: (docs, action) => change(page(docs, action)) });
+    await expect(run(fetcher)).rejects.toThrow();
+    expect(posts(fetcher)).toHaveLength(0);
+  });
+
+  it.each([
+    ['different assignment', url.replace('123','124'), 200],
+    ['different student', url.replace('elevid=9','elevid=10'), 200],
+    ['different school', url.replace('/111/','/112/'), 200],
+    ['sign in', base + 'login.aspx', 200],
+    ['redirect', url, 302],
+    ['server error', url, 503],
+  ] as const)('does not confirm using a read-back from %s', async (_label, receiptUrl, receiptStatus) => {
+    const fetcher = mock({ receiptUrl, receiptStatus });
+    const first = await run(fetcher);
+    await expect(run(fetcher)).resolves.toEqual({ status: 'unknown' });
+    expect(first).toEqual({ status: 'unknown' });
+    expect(posts(fetcher)).toHaveLength(2);
+  });
+
+  it.each([200, 202, 302, 401, 409, 500])('uses independent read-back evidence, not final POST HTTP %s', async (postStatus) => {
+    const fetcher = mock({ postStatus });
+    await expect(run(fetcher)).resolves.toMatchObject({ status: 'confirmed' });
+    expect(posts(fetcher)).toHaveLength(2);
+  });
+
+  it('immediately blocks separate clicks while a hand-in is already underway', async () => {
+    const fetcher = mock();
+    const first = run(fetcher);
+    const second = run(fetcher);
+    const settled = await Promise.allSettled([first, second]);
+    expect(settled.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(settled.filter(result => result.status === 'rejected')).toHaveLength(1);
+    expect(posts(fetcher)).toHaveLength(2);
+  });
+
+  it('does not start the final form after the upload is interrupted', async () => {
+    const abort = new AbortController();
+    const fetcher = mock({ afterUpload: () => abort.abort() });
+    await expect(run(fetcher, url, abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(posts(fetcher)).toHaveLength(1);
+  });
+
+  it('does not repeat a final form after cancellation in flight', async () => {
+    const abort = new AbortController();
+    const fetcher = mock({ afterWrite: () => abort.abort() });
+    await expect(run(fetcher, url, abort.signal)).resolves.toEqual({ status: 'unknown' });
+    await expect(run(fetcher)).resolves.toEqual({ status: 'unknown' });
+    expect(posts(fetcher)).toHaveLength(2);
   });
 });
