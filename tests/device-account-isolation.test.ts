@@ -125,4 +125,24 @@ describe('remembered account and operation lifetimes', () => {
     expect(transport.mock.calls.every(([, options]) => options?.method !== 'POST')).toBe(true);
     expect((await auth.deviceLease())?.active).toBe(false);
   });
+  it('does not send a write whose lease expired while it waited for the transport', async () => {
+    const { auth, net } = await start(disk().backend);
+    const lease = await auth.bindOwner(owner, true);
+    const entered = Promise.withResolvers<void>();
+    const block = Promise.withResolvers<Response>();
+    const fetch = vi.fn(async (_input: URL | RequestInfo, _init?: RequestInit) => {
+      entered.resolve();
+      return block.promise;
+    });
+    net.setLectioHttp(fetch);
+    const first = net.lectioFetch(home);
+    await entered.promise;
+    const queued = net.lectioFetch(url, { method: 'POST' }, lease).catch(error => error);
+    await auth.invalidateOwner(lease);
+    block.resolve(response(home, marker(owner.student)));
+    await first;
+    expect(await queued).toMatchObject({ name: 'DeviceAccountError' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
 });

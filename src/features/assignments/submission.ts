@@ -165,7 +165,7 @@ export async function submitAssignmentFile({ href, expectedStudent, file, commen
     const send = async (target: URL, init: RequestInit = {}, ms = 12_000) => {
       const current = AbortSignal.any([signal, AbortSignal.timeout(ms)]);
       current.throwIfAborted();
-      const f = fetcher ?? ((u: string | URL | Request, opts?: RequestInit) => lectioFetch(String(u), opts));
+      const f = fetcher ?? ((u: string | URL | Request, opts?: RequestInit) => lectioFetch(String(u), opts, lease ?? undefined));
       const response = await untilAborted(f(target.href, { cache: 'no-store', credentials: 'include', redirect: 'manual',
         referrerPolicy: 'no-referrer', headers: { 'cache-control': 'no-cache, no-store', pragma: 'no-cache' }, ...init, signal: current }), current);
       current.throwIfAborted();
