@@ -250,6 +250,10 @@ components:
     padding: "12px 16px"
 ---
 
+> This document records the earlier Compact design. The current blue–teal
+> interface and motion guidance are in [Blue–teal design](docs/BLUE_TEAL_DESIGN.md).
+> Runtime tokens are defined in `src/styles/app.css`.
+
 # Design System: Lectiomizer — Compact
 
 ## Overview

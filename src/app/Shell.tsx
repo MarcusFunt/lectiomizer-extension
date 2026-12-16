@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { useIsFetching } from '@tanstack/react-query';
 import { ChevronDown, ExternalLink, House, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, SunMoon, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { shortcut } from '@/lib/platform';
 import { useSettings } from '@/lib/settings';
 import { originalLectioUrl } from '@/lib/takeover';
 import { Button } from '@/components/ui/button';
+import { FetchProgress } from '@/components/ui/fetch-progress';
+import { useRouteIntent } from './route-preload';
 import { CommandPalette } from './CommandPalette';
 import { UserBadge } from './UserBadge';
 import { NotificationBell } from './NotificationCenter';
@@ -20,16 +21,19 @@ import { RatePrompt } from '@/features/rate/RatePrompt';
 import { NAV, NAV_SCHOOL, NAV_STUDY } from './nav-items';
 
 function NavItem({ to, label, icon: Icon, end, collapsed, onNavigate }: { to: string; label: string; icon: typeof House; end?: boolean; collapsed: boolean; onNavigate?: () => void }) {
+  const intent = useRouteIntent(to);
   return (
     <NavLink
+      {...intent}
       to={to}
       end={end}
       onClick={onNavigate}
       title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
       data-tour={to === '/chat' ? 'nav-chat' : undefined}
       className={({ isActive }) =>
         cn(
-          'group flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors',
+          'nav-item group relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors',
           collapsed && 'justify-center px-0',
           isActive ? 'bg-linear-to-r from-accent-soft to-secondary-soft text-accent-soft-fg ring-1 ring-accent/15' : 'text-fg-muted hover:bg-surface-3/60 hover:text-fg',
         )
@@ -159,16 +163,6 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
   );
 }
 
-function GlobalProgress() {
-  const fetching = useIsFetching();
-  return (
-    <div aria-hidden className={cn('pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden transition-opacity duration-300', fetching ? 'opacity-100' : 'opacity-0')}>
-      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent" />
-      <style>{'@keyframes progress{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}'}</style>
-    </div>
-  );
-}
-
 export function Shell({ children }: { children?: ReactNode }) {
   const { settings, update } = useSettings();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -200,7 +194,7 @@ export function Shell({ children }: { children?: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      <GlobalProgress />
+      <FetchProgress />
       {/* Desktop sidebar */}
       <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2 bg-linear-to-b from-accent-soft/35 to-surface-2 transition-[width] duration-200 md:flex', collapsed ? 'w-[68px]' : 'w-[232px]')}>
         <div className={cn('relative flex h-16 items-center px-4 after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-linear-to-r after:from-accent/70 after:via-secondary/60 after:to-transparent', collapsed ? 'justify-center' : 'justify-between')}>

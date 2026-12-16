@@ -1,7 +1,7 @@
 import { cn } from '@/lib/cn';
 
 export function Skeleton({ className, style }: { className?: string; style?: React.CSSProperties }) {
-  return <div aria-hidden style={style} className={cn('animate-shimmer rounded-md bg-[linear-gradient(90deg,var(--color-surface-2)_0%,var(--color-surface-3)_50%,var(--color-surface-2)_100%)] bg-[length:200%_100%]', className)} />;
+  return <div aria-hidden style={style} className={cn('skeleton-shimmer rounded-md', className)} />;
 }
 
 export function SkeletonRows({ rows = 4 }: { rows?: number }) {

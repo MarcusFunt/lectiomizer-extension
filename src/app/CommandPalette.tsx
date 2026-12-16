@@ -110,10 +110,10 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] animate-fade" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-[12vh] left-1/2 z-50 w-[min(600px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface shadow-pop"
+          className="fixed top-[12vh] left-1/2 z-50 w-[min(600px,calc(100vw-32px))] -translate-x-1/2 origin-top overflow-hidden rounded-2xl border border-border bg-surface shadow-pop animate-pop"
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(items.length - 1, a + 1)); }
             if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
@@ -123,7 +123,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
           <Dialog.Title className="sr-only">Søg</Dialog.Title>
           <div className="flex items-center gap-3 border-b border-border px-4">
             <Search className="size-[18px] text-fg-subtle" />
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Søg i sider, opgaver og beskeder…" className="h-13 flex-1 bg-transparent text-[15px] outline-none placeholder:text-fg-subtle" />
+            <input aria-label="Søg i sider, opgaver og beskeder" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Søg i sider, opgaver og beskeder…" className="h-13 flex-1 bg-transparent text-[15px] outline-none placeholder:text-fg-subtle" />
             <kbd className="rounded border border-border px-1.5 text-[11px] text-fg-subtle">Esc</kbd>
           </div>
           <div ref={listRef} className="max-h-[50vh] overflow-y-auto p-2">
@@ -141,7 +141,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                       data-active={i === active}
                       onMouseMove={() => setActive(i)}
                       onClick={item.run}
-                      className={cn('flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm', i === active ? 'bg-surface-3 text-fg' : 'text-fg-muted')}
+                      className={cn('flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors', i === active ? 'bg-linear-to-r from-accent-soft to-secondary-soft text-accent-soft-fg' : 'text-fg-muted')}
                     >
                       <span className="flex-1 truncate">{item.label}</span>
                       {item.hint && <span className="truncate text-[12.5px] text-fg-subtle">{item.hint}</span>}

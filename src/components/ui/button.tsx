@@ -3,7 +3,7 @@ import { Slot } from 'radix-ui';
 import { cn } from '@/lib/cn';
 
 const variants = {
-  primary: 'bg-accent text-accent-fg hover:bg-accent-hover shadow-sm',
+  primary: 'bg-accent bg-linear-to-r from-accent to-secondary text-accent-fg shadow-card hover:from-accent-hover hover:shadow-pop',
   secondary: 'bg-surface text-fg border border-border hover:bg-surface-2 hover:border-border-strong shadow-card',
   ghost: 'text-fg-muted hover:text-fg hover:bg-surface-2',
   soft: 'bg-accent-soft text-accent-soft-fg hover:brightness-[0.97]',
