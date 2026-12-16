@@ -26,27 +26,29 @@ html.mobile {
   --chrome-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bar-bottom));
 }
 
-/* Design tokens. Surfaces are warm neutrals; the accent keeps a nod to Lectio's
-   red but softened to coral. Everything else derives from these. */
+/* Design tokens. Cool surfaces, blue primary actions and teal secondary accents. */
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
-  --color-bg: oklch(0.985 0.002 75);
+  --color-bg: oklch(0.98 0.008 250);
   --color-surface: oklch(1 0 0);
-  --color-surface-2: oklch(0.97 0.003 75);
-  --color-surface-3: oklch(0.94 0.004 75);
-  --color-border: oklch(0.915 0.004 75);
-  --color-border-strong: oklch(0.86 0.005 75);
-  --color-fg: oklch(0.22 0.01 60);
-  --color-fg-muted: oklch(0.48 0.01 60);
-  --color-fg-subtle: oklch(0.62 0.008 60);
+  --color-surface-2: oklch(0.965 0.012 250);
+  --color-surface-3: oklch(0.935 0.018 250);
+  --color-border: oklch(0.905 0.02 250);
+  --color-border-strong: oklch(0.84 0.025 250);
+  --color-fg: oklch(0.22 0.025 255);
+  --color-fg-muted: oklch(0.46 0.025 255);
+  --color-fg-subtle: oklch(0.51 0.02 255);
 
-  --color-accent: oklch(0.62 0.19 28);
-  --color-accent-hover: oklch(0.57 0.19 28);
-  --color-accent-fg: oklch(0.99 0.01 28);
-  --color-accent-soft: oklch(0.95 0.035 28);
-  --color-accent-soft-fg: oklch(0.48 0.16 28);
+  --color-accent: oklch(0.55 0.19 258);
+  --color-accent-hover: oklch(0.50 0.18 258);
+  --color-accent-fg: oklch(0.99 0.01 258);
+  --color-accent-soft: oklch(0.94 0.035 255);
+  --color-accent-soft-fg: oklch(0.43 0.15 258);
+  --color-secondary: oklch(0.49 0.09 190);
+  --color-secondary-soft: oklch(0.94 0.04 190);
+  --color-secondary-soft-fg: oklch(0.42 0.08 190);
 
   --color-success: oklch(0.62 0.14 155);
   --color-success-soft: oklch(0.95 0.04 155);
@@ -57,9 +59,9 @@ html.mobile {
   --color-danger: oklch(0.6 0.21 25);
   --color-danger-soft: oklch(0.95 0.04 25);
   --color-danger-soft-fg: oklch(0.5 0.19 25);
-  --color-info: oklch(0.6 0.15 250);
-  --color-info-soft: oklch(0.95 0.03 250);
-  --color-info-soft-fg: oklch(0.45 0.14 250);
+  --color-info: oklch(0.49 0.09 190);
+  --color-info-soft: oklch(0.94 0.04 190);
+  --color-info-soft-fg: oklch(0.42 0.08 190);
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -68,8 +70,8 @@ html.mobile {
   --radius-xl: 16px;
   --radius-2xl: 20px;
 
-  --shadow-card: 0 1px 2px oklch(0.2 0.01 60 / 0.04), 0 1px 1px oklch(0.2 0.01 60 / 0.02);
-  --shadow-pop: 0 12px 32px -8px oklch(0.2 0.01 60 / 0.18), 0 2px 6px oklch(0.2 0.01 60 / 0.06);
+  --shadow-card: 0 1px 2px oklch(0.2 0.025 255 / 0.05), 0 1px 1px oklch(0.2 0.025 255 / 0.02);
+  --shadow-pop: 0 12px 32px -8px oklch(0.2 0.025 255 / 0.18), 0 2px 6px oklch(0.2 0.025 255 / 0.06);
 
   /* Motion. Strong curves: the built-in ones lack the punch that makes a response feel immediate.
      --ease-out for anything entering or answering a press, --ease-drawer for panels that travel
@@ -94,52 +96,54 @@ html.mobile {
 }
 
 .dark {
-  --color-bg: oklch(0.16 0.004 60);
-  --color-surface: oklch(0.2 0.005 60);
-  --color-surface-2: oklch(0.235 0.005 60);
-  --color-surface-3: oklch(0.28 0.006 60);
-  --color-border: oklch(0.29 0.006 60);
-  --color-border-strong: oklch(0.36 0.007 60);
-  --color-fg: oklch(0.95 0.004 75);
-  --color-fg-muted: oklch(0.72 0.006 75);
-  --color-fg-subtle: oklch(0.56 0.006 75);
-  --color-accent: oklch(0.68 0.17 30);
-  --color-accent-hover: oklch(0.73 0.16 30);
-  --color-accent-fg: oklch(0.18 0.02 30);
-  --color-accent-soft: oklch(0.3 0.07 28);
-  --color-accent-soft-fg: oklch(0.85 0.09 30);
+  --color-bg: oklch(0.16 0.018 255);
+  --color-surface: oklch(0.2 0.02 255);
+  --color-surface-2: oklch(0.235 0.018 255);
+  --color-surface-3: oklch(0.28 0.02 255);
+  --color-border: oklch(0.30 0.025 255);
+  --color-border-strong: oklch(0.38 0.03 255);
+  --color-fg: oklch(0.95 0.012 250);
+  --color-fg-muted: oklch(0.76 0.02 250);
+  --color-fg-subtle: oklch(0.68 0.018 250);
+  --color-accent: oklch(0.72 0.15 255);
+  --color-accent-hover: oklch(0.77 0.14 255);
+  --color-accent-fg: oklch(0.17 0.02 255);
+  --color-accent-soft: oklch(0.29 0.07 255);
+  --color-accent-soft-fg: oklch(0.87 0.085 255);
+  --color-secondary: oklch(0.75 0.11 190);
+  --color-secondary-soft: oklch(0.28 0.055 190);
+  --color-secondary-soft-fg: oklch(0.87 0.08 190);
   --color-success-soft: oklch(0.3 0.05 155);
   --color-success-soft-fg: oklch(0.85 0.1 155);
   --color-warning-soft: oklch(0.32 0.06 75);
   --color-warning-soft-fg: oklch(0.88 0.1 85);
   --color-danger-soft: oklch(0.3 0.08 25);
   --color-danger-soft-fg: oklch(0.85 0.1 25);
-  --color-info-soft: oklch(0.3 0.06 250);
-  --color-info-soft-fg: oklch(0.85 0.08 250);
+  --color-info: oklch(0.75 0.11 190);
+  --color-info-soft: oklch(0.28 0.055 190);
+  --color-info-soft-fg: oklch(0.87 0.08 190);
   --shadow-card: 0 0 0 1px oklch(1 0 0 / 0.02);
   --shadow-pop: 0 16px 40px -8px oklch(0 0 0 / 0.6), 0 0 0 1px oklch(1 0 0 / 0.06);
   color-scheme: dark;
 }
 
-/* Accent presets (Indstillinger → Udseende). Coral is the default above; the
-   others swap hue (--ah) and chroma (--ac) and derive the five accent tokens. */
-html[data-accent='blue'] { --ah: 255; --ac: 0.17; }
-html[data-accent='green'] { --ah: 155; --ac: 0.14; }
-html[data-accent='violet'] { --ah: 295; --ac: 0.18; }
-html[data-accent='pink'] { --ah: 350; --ac: 0.19; }
+/* Optional blue and teal accent variations for appearance settings. */
+html[data-accent='teal'] { --ah: 190; --ac: 0.09; }
+html[data-accent='cyan'] { --ah: 225; --ac: 0.12; }
+html[data-accent='ocean'] { --ah: 250; --ac: 0.15; }
 html[data-accent] {
-  --color-accent: oklch(0.58 var(--ac) var(--ah));
-  --color-accent-hover: oklch(0.53 var(--ac) var(--ah));
+  --color-accent: oklch(0.50 var(--ac) var(--ah));
+  --color-accent-hover: oklch(0.45 var(--ac) var(--ah));
   --color-accent-fg: oklch(0.99 0.01 var(--ah));
-  --color-accent-soft: oklch(0.95 calc(var(--ac) * 0.2) var(--ah));
-  --color-accent-soft-fg: oklch(0.46 calc(var(--ac) * 0.85) var(--ah));
+  --color-accent-soft: oklch(0.94 calc(var(--ac) * 0.3) var(--ah));
+  --color-accent-soft-fg: oklch(0.40 calc(var(--ac) * 0.85) var(--ah));
 }
 html.dark[data-accent] {
-  --color-accent: oklch(0.7 calc(var(--ac) * 0.9) var(--ah));
-  --color-accent-hover: oklch(0.75 calc(var(--ac) * 0.85) var(--ah));
-  --color-accent-fg: oklch(0.18 0.02 var(--ah));
-  --color-accent-soft: oklch(0.3 calc(var(--ac) * 0.4) var(--ah));
-  --color-accent-soft-fg: oklch(0.86 calc(var(--ac) * 0.5) var(--ah));
+  --color-accent: oklch(0.75 calc(var(--ac) * 0.8) var(--ah));
+  --color-accent-hover: oklch(0.79 calc(var(--ac) * 0.75) var(--ah));
+  --color-accent-fg: oklch(0.17 0.02 var(--ah));
+  --color-accent-soft: oklch(0.29 calc(var(--ac) * 0.5) var(--ah));
+  --color-accent-soft-fg: oklch(0.87 calc(var(--ac) * 0.6) var(--ah));
 }
 
 /* Exits. Radix keeps a closing dialog, popover or menu mounted until its animation ends, so these

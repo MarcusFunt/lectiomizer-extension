@@ -31,13 +31,13 @@ function NavItem({ to, label, icon: Icon, end, collapsed, onNavigate }: { to: st
         cn(
           'group flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors',
           collapsed && 'justify-center px-0',
-          isActive ? 'bg-surface text-fg shadow-card ring-1 ring-border' : 'text-fg-muted hover:bg-surface-3/60 hover:text-fg',
+          isActive ? 'bg-linear-to-r from-accent-soft to-secondary-soft text-accent-soft-fg ring-1 ring-accent/15' : 'text-fg-muted hover:bg-surface-3/60 hover:text-fg',
         )
       }
     >
       {({ isActive }) => (
         <>
-          <Icon className={cn('size-[18px] shrink-0', isActive ? 'text-accent' : 'text-fg-subtle group-hover:text-fg-muted')} strokeWidth={isActive ? 2.2 : 1.9} />
+          <Icon className={cn('size-[18px] shrink-0', isActive ? 'text-accent' : 'text-fg-subtle group-hover:text-secondary')} strokeWidth={isActive ? 2.2 : 1.9} />
           {!collapsed && <span className="truncate">{label}</span>}
         </>
       )}
@@ -130,7 +130,7 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
           data-tour="settings"
           title={collapsed ? 'Indstillinger' : undefined}
           className={({ isActive }) =>
-            cn('flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] transition-colors', collapsed && 'justify-center px-0', isActive ? 'bg-surface text-fg shadow-card ring-1 ring-border' : 'text-fg-subtle hover:bg-surface-3/60 hover:text-fg')
+            cn('flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] transition-colors', collapsed && 'justify-center px-0', isActive ? 'bg-linear-to-r from-accent-soft to-secondary-soft text-accent-soft-fg ring-1 ring-accent/15' : 'text-fg-subtle hover:bg-surface-3/60 hover:text-fg')
           }
         >
           <Settings className="size-4 shrink-0" />
@@ -202,8 +202,8 @@ export function Shell({ children }: { children?: ReactNode }) {
     <div className="flex min-h-dvh">
       <GlobalProgress />
       {/* Desktop sidebar */}
-      <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2/60 transition-[width] duration-200 md:flex', collapsed ? 'w-[68px]' : 'w-[232px]')}>
-        <div className={cn('flex h-16 items-center px-4', collapsed ? 'justify-center' : 'justify-between')}>
+      <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2 bg-linear-to-b from-accent-soft/35 to-surface-2 transition-[width] duration-200 md:flex', collapsed ? 'w-[68px]' : 'w-[232px]')}>
+        <div className={cn('relative flex h-16 items-center px-4 after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-linear-to-r after:from-accent/70 after:via-secondary/60 after:to-transparent', collapsed ? 'justify-center' : 'justify-between')}>
           <Logo compact={collapsed} />
           {!collapsed && (
             <div className="flex items-center gap-0.5">
@@ -250,7 +250,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-black/30 animate-fade" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-surface-2 shadow-pop animate-[slide-in-left_300ms_var(--ease-drawer)] motion-reduce:animate-fade">
+          <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-surface-2 bg-linear-to-b from-accent-soft/35 to-surface-2 shadow-pop animate-[slide-in-left_300ms_var(--ease-drawer)] motion-reduce:animate-fade">
             <div className="flex h-14 items-center justify-between px-4">
               <Logo />
               <Button variant="ghost" size="icon-sm" aria-label="Luk menu" onClick={() => setMobileOpen(false)}>
@@ -263,7 +263,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-bg/80 px-4 backdrop-blur-md md:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-bg/80 px-4 backdrop-blur-md after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-linear-to-r after:from-accent/70 after:via-secondary/60 after:to-transparent md:hidden">
           <Button variant="ghost" size="icon" aria-label="Åbn menu" data-tour="nav" onClick={() => setMobileOpen(true)}>
             <Menu />
           </Button>

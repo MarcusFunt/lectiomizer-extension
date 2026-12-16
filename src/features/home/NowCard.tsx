@@ -109,7 +109,7 @@ export function NowCard({ current, now }: { current: { lesson: FlatLesson; runni
 function NoLessons() {
   return (
     <Card className="relative overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(120% 140% at 0% 0%, var(--color-accent-soft) 0%, transparent 60%)' }} />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-br from-accent-soft via-secondary-soft to-transparent" />
       <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
         <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface text-accent shadow-card ring-1 ring-border">
           <CalendarDays className="size-5" />

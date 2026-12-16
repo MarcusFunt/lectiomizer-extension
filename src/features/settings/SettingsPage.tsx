@@ -846,7 +846,7 @@ const ALL_INDEX: Array<{ name: string; category: CategoryId; hint?: string; word
   { name: 'Skift skole', category: 'generelt', hint: 'Skolen, Lectiomizer bruger.', words: 'skole gymnasium log ud åbn lectio' },
   { name: 'Rundtur', category: 'generelt', hint: 'Se introduktionen igen.', words: 'introduktion guide hjælp tour' },
   { name: 'Tema', category: 'udseende', hint: 'System, lyst eller mørkt.', words: 'mørkt lyst dark mode light nat' },
-  { name: 'Accentfarve', category: 'udseende', hint: 'Appens farve.', words: 'farve koral blå grøn lilla pink' },
+  { name: 'Accentfarve', category: 'udseende', hint: 'Appens farve.', words: 'farve blå teal cyan havblå koral grøn lilla pink' },
   { name: 'Tæthed', category: 'udseende', hint: 'Normal eller kompakt.', words: 'kompakt plads størrelse' },
   { name: 'Fag', category: 'fag', hint: 'Farve, navn og links for hvert fag.', words: 'fagfarver farver navne omdøb links systime onenote hold' },
   { name: 'Systemnotifikationer', category: 'notifikationer', hint: isMobile ? 'Notifikationer på telefonen.' : 'Notifikationer fra browseren.', words: 'besked push' },
@@ -1066,7 +1066,7 @@ function SplitSettings() {
                   onClick={() => show(c.id)}
                   className={cn(
                     'flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13.5px] whitespace-nowrap transition-colors mobile:min-h-11 mobile:rounded-xl mobile:text-[14.5px] mobile:fold:whitespace-normal',
-                    current ? 'bg-accent-soft font-medium text-accent-soft-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
+                    current ? 'bg-linear-to-r from-accent-soft to-secondary-soft font-medium text-accent-soft-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
                   )}
                 >
                   <c.icon className="size-4 shrink-0" />

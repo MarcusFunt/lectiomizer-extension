@@ -15,8 +15,8 @@ const CSS = `
   position: fixed; right: 16px; bottom: 16px; z-index: 2147483647;
   width: 332px; max-width: calc(100vw - 32px); box-sizing: border-box;
   padding: 16px; border-radius: var(--radius-xl, 16px);
-  background: var(--color-surface, #fff); color: var(--color-fg, #2a2622);
-  border: 1px solid var(--color-border, #e8e6e3);
+  background: var(--color-surface, #fff); color: var(--color-fg, #131b26);
+  border: 1px solid var(--color-border, #d6e1ed);
   box-shadow: var(--shadow-pop, 0 12px 32px -8px rgba(0,0,0,.18), 0 2px 6px rgba(0,0,0,.06));
   font: 14px/1.45 var(--font-sans, system-ui, sans-serif);
   opacity: 0; transform: translateY(12px) scale(.98); pointer-events: none;
@@ -26,16 +26,16 @@ const CSS = `
 .lz-ts-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
 .lz-ts-icon {
   flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px;
-  background: var(--color-accent-soft, #fdeae5); color: var(--color-accent-soft-fg, #a3361d);
+  background: var(--color-accent-soft, #dcedff); color: var(--color-accent-soft-fg, #0a4ba0);
 }
 .lz-ts-title { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.3; }
-.lz-ts-text { margin: 2px 0 0; font-size: 13px; color: var(--color-fg-muted, #6b655e); }
+.lz-ts-text { margin: 2px 0 0; font-size: 13px; color: var(--color-fg-muted, #4f5966); }
 .lz-ts-close {
   flex: none; margin: -4px -4px 0 auto; width: 28px; height: 28px; border: 0; border-radius: var(--radius-md, 8px);
-  display: grid; place-items: center; background: transparent; color: var(--color-fg-subtle, #948d85); cursor: pointer;
+  display: grid; place-items: center; background: transparent; color: var(--color-fg-subtle, #5f6772); cursor: pointer;
 }
-.lz-ts-close:hover { background: var(--color-surface-2, #f5f4f2); color: var(--color-fg, #2a2622); }
-.lz-ts-close:focus-visible { outline: 2px solid var(--color-accent, #e0532f); outline-offset: 1px; }
+.lz-ts-close:hover { background: var(--color-surface-2, #eef4fb); color: var(--color-fg, #131b26); }
+.lz-ts-close:focus-visible { outline: 2px solid var(--color-accent, #156cdd); outline-offset: 1px; }
 .lz-ts-frame { display: block; border: 0; width: 300px; max-width: 100%; height: 65px; margin: 0 auto; color-scheme: normal; }
 @media (prefers-reduced-motion: reduce) { .lz-ts { transition: opacity .15s linear; transform: none; } }
 `;
