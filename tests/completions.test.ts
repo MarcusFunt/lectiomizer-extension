@@ -21,7 +21,7 @@ const area = (store: Record<string, any>) => ({
 const { CHAT_TOOLS, checkBaseUrl, completions, completionsBody, completionsError, eventsFromChunks, keyHeaders, keyHint, listKeyModels, modelsFrom, supportsEffort, toMessages } = await import(
   '@/lib/agent/completions'
 );
-const { retry, runTurn, toolOutput, withoutFiles } = await import('@/lib/agent/agent');
+const { retry, runTurn, toolOutput, userMessage, withoutFiles } = await import('@/lib/agent/agent');
 const { saveKey, removeKey, keyForApp } = await import('@/lib/agent/api-key');
 const { loadAccount, saveAccount, modelOf, chatReady } = await import('@/lib/agent/account');
 retry.delays = [0, 0, 0];
@@ -173,6 +173,38 @@ describe('toMessages', () => {
     const plain = toMessages('', input);
     expect(plain).toHaveLength(4);
     expect(plain[2].content).toMatch(/Filens indhold kunne ikke sendes til modellen/);
+  });
+
+  it('knows which OpenRouter models take images, and retries OpenRouter\'s image refusal without them', async () => {
+    const body = { data: [{ id: 'a/vision', architecture: { input_modalities: ['text', 'image'] } }, { id: 'b/text', architecture: { input_modalities: ['text'] } }, { id: 'c/unknown' }] };
+    expect(modelsFrom('https://openrouter.ai/api/v1', body).map((m) => m.images)).toEqual([true, false, undefined]);
+    const refusal = completionsError(404, { error: { message: 'No endpoints found that support image input', code: 404 } });
+    const input: any[] = [userMessage('Hvad står der?', ['data:image/png;base64,CCCC'])];
+    let calls = 0;
+    const stream = async function* (history: any[]) {
+      calls++;
+      if (JSON.stringify(history).includes('CCCC')) throw refusal;
+      yield { type: 'response.output_item.added', item: { type: 'message', id: 'm' } };
+      yield { type: 'response.output_text.delta', item_id: 'm', delta: 'Jeg kan ikke se billeder.' };
+      yield { type: 'response.output_item.done', item: { type: 'message', id: 'm', content: [{ type: 'output_text', text: 'Jeg kan ikke se billeder.' }] } };
+      yield { type: 'response.completed' };
+    };
+    const parts = await runTurn({ input, stream, runTool: async () => ({ ok: true, text: '', label: '' }) });
+    expect(calls).toBe(2);
+    expect((parts.at(-1) as any).text).toBe('Jeg kan ikke se billeder.');
+    // A 404 about something else is still an error.
+    await expect(runTurn({ input: [userMessage('x', ['data:z'])], stream: async function* () { throw completionsError(404, { error: { message: 'Model not found' } }); }, runTool: async () => ({ ok: true, text: '', label: '' }) })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('sends images the student attached with the question, and drops them with a note when refused', () => {
+    const input: any[] = [userMessage('Hvad står der?', ['data:image/png;base64,CCCC'])];
+    expect(toMessages('', input)).toEqual([
+      { role: 'user', content: [{ type: 'text', text: 'Hvad står der?' }, { type: 'text', text: expect.stringMatching(/^\(Eleven har vedhæftet et billede\. Hvis du ikke kan se det/) }, { type: 'image_url', image_url: { url: 'data:image/png;base64,CCCC' } }] },
+    ]);
+    expect(withoutFiles(input)).toBe(true);
+    expect(input[0].content).toMatch(/^Hvad står der\?\n\(Eleven vedhæftede et billede, men modellen kan ikke se billeder/);
+    expect(withoutFiles(input)).toBe(false);
+    expect(userMessage('Hej')).toEqual({ role: 'user', content: 'Hej' });
   });
 
   it('offers the tools flat, without strict-only schema parts', () => {

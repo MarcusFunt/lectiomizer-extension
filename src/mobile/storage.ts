@@ -23,8 +23,8 @@ export interface Home {
 const HOMES: Array<[RegExp, Home]> = [
   // Big, but read on every page (the bell, the assistant's list).
   [/^(scheduleHistory|chatConversations)$/, { store: 'files', keep: true }],
-  // lib/lectio/offline.ts pages, lib/photo-cache.ts lists, features/wrapped's weeks.
-  [/^(offline-page|photos|wrapped-weeks):/, { store: 'files', keep: false }],
+  // lib/lectio/offline.ts pages, lib/photo-cache.ts lists, features/wrapped's weeks, the assistant's attached images.
+  [/^(offline-page|photos|wrapped-weeks|chatImage):/, { store: 'files', keep: false }],
 ];
 const DEFAULT_HOME: Home = { store: 'prefs', keep: true };
 
