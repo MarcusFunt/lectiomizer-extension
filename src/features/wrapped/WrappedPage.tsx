@@ -14,7 +14,10 @@ import { useTermOptions } from '@/lib/lectio/useTerm';
 import type { AssignmentsData } from '@/features/assignments/model';
 import type { AbsenceData } from '@/features/absence/absence-utils';
 import { mondayOf } from '@/features/schedule/week';
-import { absenceStat, assignmentStats, lessonStats, persona } from './stats';
+import { read as readMessages } from '@/features/messages/data';
+import { listPath } from '@/features/messages/model';
+import type { MessagesData } from '@/features/messages/types';
+import { absenceStat, absenceTimeline, assignmentStats, lessonStats, messageStats, persona } from './stats';
 import { useYearLessons } from './useYearLessons';
 import { Rise, Story, type Slide } from './Story';
 import { buildSlides, fitSize, THEMES, type WrappedData } from './slides';
@@ -39,6 +42,9 @@ export default function WrappedPage() {
   const schedule = useYearLessons(year, owner, ready, now);
   const assignments = useLectioPage(PATHS.assignments, readAssignmentsTyped);
   const absence = useLectioPage(PATHS.absence, readAbsenceTyped);
+  const inbox = useLectioPage<MessagesData>(listPath(null), readMessages);
+  // "Egne beskeder": the threads the student started (tells us who the student is in the inbox).
+  const ownMessages = useLectioPage<MessagesData>(listPath('-10'), readMessages);
 
   useEffect(() => void markWrappedSeen(year), [year]);
 
@@ -52,18 +58,25 @@ export default function WrappedPage() {
     if (!schedule.lessons) return null;
     const lessons = lessonStats(schedule.lessons, now);
     const away = absence.data ? absenceStat(absence.data.data) : null;
+    const rows = absence.data ? [...(absence.data.data.history?.rows || []), ...(absence.data.data.missing?.rows || [])] : null;
+    const timeline = rows ? absenceTimeline(rows, lessons, year) : null;
+    const tasks = assignments.data ? assignmentStats(assignments.data.data.assignments, year) : null;
+    const inboxRows = inbox.data?.data.messages;
+    const messages = inboxRows ? messageStats(inboxRows, ownMessages.data?.data.messages || [], year, now) : null;
     return {
       year: termLabel(year),
       period,
       lessons,
-      tasks: assignments.data ? assignmentStats(assignments.data.data.assignments, year) : null,
+      tasks,
       away,
-      persona: persona(lessons, away?.percent ?? null),
+      timeline,
+      messages,
+      persona: persona({ lessons, absencePercent: away?.percent ?? null, tasks, messages, timeline }),
     };
-  }, [schedule.lessons, assignments.data, absence.data, year, period, now]);
+  }, [schedule.lessons, assignments.data, absence.data, inbox.data, ownMessages.data, year, period, now]);
 
   // Wait for the small pages too, so no slide appears halfway through the story.
-  const settled = !assignments.isPending && !absence.isPending;
+  const settled = !assignments.isPending && !absence.isPending && !inbox.isPending && !ownMessages.isPending;
   const empty = !!data && data.lessons.held === 0 && data.lessons.cancelled === 0;
   const canStart = !!data && settled && !empty;
 

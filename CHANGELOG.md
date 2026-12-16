@@ -5,6 +5,13 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.4.6
+
+- Du kan nu vedhæfte billeder, når du skriver til assistenten.
+- Lectio Wrapped har fået nye slides om beskeder, fremmøde, fravær måned for måned og skemaet i tal.
+- Gruppekortet viser nu billeder af medlemmerne, og du kan søge efter elever, når du tilføjer dem til gruppen.
+- Der står nu "om 1 dag" i stedet for "om 1 dage" ved frister.
+
 ## 2.4.5
 
 - Du kan nu vælge en dato i kalenderen og hoppe direkte til den i skemaet på både computer og mobil.

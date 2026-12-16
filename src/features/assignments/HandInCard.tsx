@@ -84,8 +84,13 @@ export function HandInCard({ loaded, school, busy, lectioUrl }: { loaded: Loaded
     } catch (e) {
       if (!controller.signal.aborted) setLocalError(e instanceof Error ? e.message : 'Afleveringen kunne ikke klargøres.');
     } finally {
-      attempt.current = null;
-      if (!controller.signal.aborted) setUploading(false);
+      if (attempt.current === controller) {
+        attempt.current = null;
+        setUploading(false);
+        // React may pause this view during a session recheck. Keep an
+        // interrupted final submission in the same uncertain state on return.
+        if (controller.signal.aborted && submissionNeedsReview(loaded.url)) setUnknown(true);
+      }
     }
   };
 

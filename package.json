@@ -1,7 +1,7 @@
 {
   "name": "lectiomizer",
   "license": "SEE LICENSE IN LICENSE.md",
-  "version": "2.4.5",
+  "version": "2.4.6",
   "private": true,
   "lectiomizerPersonalBuild": true,
   "type": "module",
@@ -63,5 +63,16 @@
     "vitest": "^5.1.0",
     "web-ext": "^10.8.0",
     "wxt": "^0.21.5"
+  },
+  "overrides": {
+    "@capacitor/cli": {
+      "tar": "^8.1.8"
+    },
+    "cheerio-select": {
+      "css-what": "^8.1.0"
+    },
+    "multimatch": {
+      "minimatch": "^11.0.13"
+    }
   }
 }

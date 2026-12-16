@@ -48,6 +48,10 @@ describe('Lectio pictures in the extension', () => {
     expect(toLectioHtml(root.innerHTML)).toContain('src="/lectio/123/GetImage.aspx?pictureid=1"');
     cleanup();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:picture');
+    expect(image.hasAttribute('src')).toBe(false);
+    const resume = loadLectioImages(root);
+    await vi.waitFor(() => expect(image.src).toBe('blob:picture'));
+    resume();
   });
 
   it('downloads avatars through the client even without Cache Storage', async () => {

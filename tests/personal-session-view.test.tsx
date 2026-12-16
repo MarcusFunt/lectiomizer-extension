@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { createPortal } from 'react-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -28,9 +29,9 @@ describe('visible student session', () => {
   const settle = async () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
   };
-  const load = async () => {
+  const load = async (content: ReactNode = 'Private content') => {
     await act(async () => {
-      root.render(<QueryClientProvider client={queryClient}><SessionGate fallback="Checking">Private content</SessionGate></QueryClientProvider>);
+      root.render(<QueryClientProvider client={queryClient}><SessionGate fallback="Checking">{content}</SessionGate></QueryClientProvider>);
     });
     await settle();
   };
@@ -66,17 +67,55 @@ describe('visible student session', () => {
     expect(container.querySelector('[role="alert"]')).not.toBeNull();
   });
 
-  it('unmounts the private route while rechecking and allows the same student back', async () => {
+  function DraftEditor() {
+    const [file, setFile] = useState<File | null>(null);
+    return (
+      <>
+        <div data-testid="editor">
+          <textarea defaultValue="" />
+          <button onClick={() => setFile(new File(['draft'], 'draft.txt'))}>Choose file</button>
+          <span>{file?.name}</span>
+        </div>
+        {createPortal(<div data-testid="editor-portal">Editor popup</div>, document.body)}
+      </>
+    );
+  }
+
+  it('keeps unsent text and files while a session recheck is pending', async () => {
     let finish!: (doc: Document) => void;
     mocks.load.mockResolvedValueOnce(page('42')).mockImplementationOnce(() => new Promise<Document>((resolve) => { finish = resolve; }));
-    await load();
-    expect(container.textContent).toContain('Private content');
+    await load(<DraftEditor />);
+    const editor = container.querySelector<HTMLElement>('[data-testid="editor"]')!;
+    const text = editor.querySelector('textarea')!;
+    text.value = 'Unsent work';
+    await act(async () => editor.querySelector('button')!.click());
     await act(async () => { void queryClient.refetchQueries({ queryKey: ['session', '123'] }); });
     await settle();
-    expect(container.textContent).toBe('Checking');
+    expect(container.textContent).toContain('Checking');
+    expect(getComputedStyle(editor).display).toBe('none');
+    expect(getComputedStyle(document.querySelector('[data-testid="editor-portal"]')!).display).toBe('none');
     await act(async () => finish(page('42')));
     await settle();
-    expect(container.textContent).toContain('Private content');
+    expect(container.querySelector('[data-testid="editor"]')).toBe(editor);
+    expect(text.value).toBe('Unsent work');
+    expect(editor.textContent).toContain('draft.txt');
+    expect(getComputedStyle(editor).display).not.toBe('none');
+  });
+
+  it.each([new Error('offline'), new NotLoggedInError()])('restores a draft after a failed recheck for the same student', async (error) => {
+    mocks.load.mockResolvedValueOnce(page('42')).mockRejectedValueOnce(error).mockResolvedValueOnce(page('42'));
+    await load(<DraftEditor />);
+    const editor = container.querySelector<HTMLElement>('[data-testid="editor"]')!;
+    const text = editor.querySelector('textarea')!;
+    text.value = 'Unsent work';
+    await act(async () => { await queryClient.refetchQueries({ queryKey: ['session', '123'] }); });
+    await settle();
+    expect(getComputedStyle(editor).display).toBe('none');
+    await act(async () => { await queryClient.refetchQueries({ queryKey: ['session', '123'] }); });
+    await settle();
+    expect(container.querySelector('[data-testid="editor"]')).toBe(editor);
+    expect(text.value).toBe('Unsent work');
+    expect(getComputedStyle(editor).display).not.toBe('none');
   });
 
   it('shows sign-in for an expired session, never the existing route', async () => {
@@ -87,14 +126,16 @@ describe('visible student session', () => {
     expect(container.textContent).toBe('Sign in');
   });
 
-  it('locks rather than displaying the old router after a verified student changes', async () => {
+  it('discards the previous editor and cached pages when the verified student changes', async () => {
     mocks.load.mockResolvedValueOnce(page('42')).mockResolvedValueOnce(page('43'));
-    await load();
-    expect(container.textContent).toContain('Private content');
+    await load(<DraftEditor />);
+    const editor = container.querySelector<HTMLElement>('[data-testid="editor"]')!;
+    editor.querySelector('textarea')!.value = 'Unsent work';
     queryClient.setQueryData(['lectio', 'private'], 'old private query');
     await act(async () => { await queryClient.refetchQueries({ queryKey: ['session', '123'] }); });
     await settle();
-    expect(container.textContent).not.toContain('Private content');
+    expect(container.querySelector('[data-testid="editor"]')).toBeNull();
+    expect(document.querySelector('[data-testid="editor-portal"]')).toBeNull();
     expect(container.textContent).toContain('En anden elev');
     expect(queryClient.getQueryData(['lectio', 'private'])).toBeUndefined();
   });

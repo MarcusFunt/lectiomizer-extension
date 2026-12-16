@@ -77,6 +77,7 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
   const area = useRef<HTMLDivElement>(null);
   const saved = useRef<Range | null>(null);
   const initial = useRef('');
+  const initialized = useRef<{ element: HTMLDivElement; key: string | number } | null>(null);
   const [state, setState] = useState<ToolState>(EMPTY_STATE);
   const [popover, setPopover] = useState<Popover>(null);
   const [linkUrl, setLinkUrl] = useState('');
@@ -102,17 +103,25 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
   useEffect(() => {
     const el = area.current;
     if (!el) return;
-    el.innerHTML = deferLectioImages(html) || '<p><br></p>';
-    initial.current = withoutBlobSrc(el.innerHTML);
-    onDirtyChange?.(false);
-    checkEmpty();
+    // Activity reconnects effects when a session recheck ends. Keep the
+    // existing editable DOM unless the caller explicitly requests a reset.
+    if (initialized.current?.element !== el || initialized.current.key !== resetKey) {
+      initialized.current = { element: el, key: resetKey };
+      el.innerHTML = deferLectioImages(html) || '<p><br></p>';
+      initial.current = withoutBlobSrc(el.innerHTML);
+      onDirtyChange?.(false);
+      checkEmpty();
+    }
     return loadLectioImages(el);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
 
   // Pictures uploaded while editing: shown the same way, freed when the editor goes away.
   const uploaded = useRef<Array<() => void>>([]);
-  useEffect(() => () => uploaded.current.forEach((free) => free()), []);
+  useEffect(() => () => {
+    uploaded.current.forEach((free) => free());
+    uploaded.current = [];
+  }, []);
 
   const changed = useCallback(() => {
     const el = area.current;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, FilePen, Loader2, Send, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLectioAction } from '@/lib/lectio/query';
@@ -59,20 +59,31 @@ export function ComposePane({
   // subject, text and recipients filled in (and would keep this draft from being restored).
   const [openedAt] = useState(() => Date.now());
   const fresh = !!q.data && q.dataUpdatedAt >= openedAt;
-  const compose = q.data?.data.compose;
+  // A session recheck can suspend this view long enough for the query to be collected.
+  // Keep the form mounted with its last page while the query is restored.
+  const [lastLoaded, setLastLoaded] = useState<Loaded<MessagesData> | null>(null);
+  useLayoutEffect(() => {
+    if (fresh && q.data) setLastLoaded(q.data);
+  }, [fresh, q.data]);
+  const loaded = fresh ? q.data! : lastLoaded;
+  const compose = loaded?.data.compose;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Header title={isSavedDraftId(draftId) ? 'Kladde' : 'Ny besked'} onBack={onBack} onClose={onBack} busy={q.isFetching && fresh} />
-      {q.error ? (
+      {q.error && !loaded ? (
         <ErrorState className="flex-1" error={q.error} onRetry={() => q.refetch()} href={lectioHref} />
-      ) : !fresh ? (
+      ) : !loaded ? (
         <div className="space-y-4 px-5 py-5" aria-busy="true" aria-label="Indlæser">
           <Skeleton className="h-9 w-full rounded-lg" />
           <Skeleton className="h-9 w-full rounded-lg" />
           <Skeleton className="h-40 w-full rounded-lg" />
         </div>
-      ) : compose && q.data ? (
-        <ComposeForm loaded={q.data} compose={compose} draftId={draftId} onSent={onSent} onClose={onBack} onDraftSaved={onDraftSaved} />
+      ) : compose ? (
+        <>
+          {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} href={lectioHref} />}
+          <ComposeForm loaded={loaded} compose={compose} draftId={draftId} unavailable={!fresh || q.isFetching || !!q.error}
+            onSent={onSent} onClose={onBack} onDraftSaved={onDraftSaved} />
+        </>
       ) : (
         <div className="flex flex-1 items-center justify-center text-[13px] text-fg-muted">Beskeden er sendt.</div>
       )}
@@ -84,6 +95,7 @@ function ComposeForm({
   loaded,
   compose,
   draftId,
+  unavailable,
   onSent,
   onClose,
   onDraftSaved,
@@ -91,6 +103,7 @@ function ComposeForm({
   loaded: Loaded<MessagesData>;
   compose: Compose;
   draftId: string;
+  unavailable: boolean;
   onSent: () => void;
   onClose: () => void;
   onDraftSaved: () => void;
@@ -112,12 +125,22 @@ function ComposeForm({
   const [error, setError] = useState('');
   const selection = useMessageFiles(() => setError(''));
   const mounted = useRef(true);
-  useEffect(
-    () => () => {
-      mounted.current = false;
-    },
-    [],
-  );
+  const completed = useRef<'sent' | 'draft' | null>(null);
+  const callbacks = useRef({ sent: onSent, draft: onDraftSaved });
+  callbacks.current = { sent: onSent, draft: onDraftSaved };
+  const finish = (kind: 'sent' | 'draft') => {
+    if (mounted.current) callbacks.current[kind]();
+    else completed.current = kind;
+  };
+  useEffect(() => {
+    mounted.current = true;
+    if (completed.current) {
+      const kind = completed.current;
+      completed.current = null;
+      callbacks.current[kind]();
+    }
+    return () => { mounted.current = false; };
+  }, []);
 
   const sources = compose.sources.length ? compose.sources : recipientSources();
   const directory = useDirectory(sources);
@@ -134,8 +157,12 @@ function ComposeForm({
   const results = searchDirectory(items, query, skip);
   const listOpen = open && !!query.trim();
 
+  const focusedOnce = useRef(false);
   useEffect(() => {
-    toRef.current?.focus();
+    if (!focusedOnce.current) {
+      focusedOnce.current = true;
+      toRef.current?.focus();
+    }
   }, []);
 
   // A draft of this message from earlier: offered once, saved while typing.
@@ -199,9 +226,9 @@ function ComposeForm({
     setSavingDraft(true);
     drafts
       .keepAs(savedDraft ? draftId : savedDraftId(), current())
-      .then(() => mounted.current && onDraftSaved())
-      .catch((e) => mounted.current && setError(errorText(e)))
-      .finally(() => mounted.current && setSavingDraft(false));
+      .then(() => finish('draft'))
+      .catch((e) => setError(errorText(e)))
+      .finally(() => setSavingDraft(false));
   };
   const fmt = useFormatting(bodyRef, body, (text) => {
     setBody(text);
@@ -222,7 +249,7 @@ function ComposeForm({
     [fieldName(compose.subject)]: subject,
     [fieldName(compose.body)]: body,
   });
-  const busy = !!pending || action.isPending;
+  const busy = unavailable || !!pending || action.isPending;
 
   const add = (item: Recipient) => {
     if (busy) return;
@@ -304,7 +331,7 @@ function ComposeForm({
           client.invalidateQueries({
             predicate: (q) => q.queryKey[0] === 'lectio' && /beskeder2\.aspx(\?mappeid=[^&]*)?$/i.test(String(q.queryKey[1])),
           });
-          if (mounted.current) onSent();
+          finish('sent');
         },
         (e) => setError(errorText(e)),
       )

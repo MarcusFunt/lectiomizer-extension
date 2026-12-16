@@ -150,15 +150,19 @@ const unreachable = (baseUrl: string) =>
 const NOT_CHAT = /embed|tts|whisper|dall-e|moderation|image|audio|realtime|transcribe|search|davinci|babbage|sora|computer-use/i;
 
 /** A /models response → models to pick from: newest first where the provider says when. */
-export function modelsFrom(baseUrl: string, body: any): Array<{ slug: string; name: string }> {
+export function modelsFrom(baseUrl: string, body: any): Array<{ slug: string; name: string; images?: boolean }> {
   const list: any[] = Array.isArray(body?.data) ? body.data : Array.isArray(body?.models) ? body.models : Array.isArray(body) ? body : [];
   const openai = hostOf(baseUrl) === 'api.openai.com';
   return list
-    .map((m) => ({ id: String(m?.id ?? m?.name ?? ''), name: String(m?.display_name || m?.name || m?.id || ''), created: Number(m?.created) || 0 }))
+    .map((m) => {
+      // OpenRouter lists what each model takes.
+      const modalities = m?.architecture?.input_modalities;
+      return { id: String(m?.id ?? m?.name ?? ''), name: String(m?.display_name || m?.name || m?.id || ''), created: Number(m?.created) || 0, images: Array.isArray(modalities) ? modalities.includes('image') : undefined };
+    })
     // Embedding models can't chat anywhere; the rest of the list is only known for OpenAI.
     .filter((m) => m.id && !/embed/i.test(m.id) && !(openai && NOT_CHAT.test(m.id)))
     .sort((a, b) => b.created - a.created)
-    .map((m) => ({ slug: m.id, name: m.name.replace(/^models\//, '') }));
+    .map((m) => ({ slug: m.id, name: m.name.replace(/^models\//, ''), ...(m.images === undefined ? {} : { images: m.images }) }));
 }
 
 export async function listKeyModels({ fetch = globalThis.fetch, baseUrl, key }: { fetch?: typeof globalThis.fetch; baseUrl: string; key: string }) {

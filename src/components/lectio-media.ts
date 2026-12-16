@@ -58,7 +58,7 @@ export function deferLectioImages(html: string): string {
  */
 export function loadLectioImages(root: Element): () => void {
   const abort = new AbortController();
-  const made: string[] = [];
+  const made: Array<{ img: HTMLImageElement; src: string }> = [];
   for (const img of Array.from(root.querySelectorAll<HTMLImageElement>(`img[${LECTIO_SRC}]`))) {
     const url = img.getAttribute(LECTIO_SRC);
     if (img.getAttribute('src') || !needsDownload(url)) continue;
@@ -66,7 +66,7 @@ export function loadLectioImages(root: Element): () => void {
       (blob) => {
         if (abort.signal.aborted) return;
         const src = URL.createObjectURL(blob);
-        made.push(src);
+        made.push({ img, src });
         img.src = src;
       },
       () => {},
@@ -74,7 +74,10 @@ export function loadLectioImages(root: Element): () => void {
   }
   return () => {
     abort.abort();
-    made.forEach((src) => URL.revokeObjectURL(src));
+    made.forEach(({ img, src }) => {
+      if (img.getAttribute('src') === src) img.removeAttribute('src');
+      URL.revokeObjectURL(src);
+    });
   };
 }
 

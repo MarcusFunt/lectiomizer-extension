@@ -20,7 +20,7 @@ export function relativeDay(d: Date, now = new Date()): string {
   return fmtDate(d);
 }
 
-/** "om 2 t 15 min", "om 12 min", "nu" */
+/** "om 2 t 15 min", "om 12 min", "om 1 dag", "om 3 dage", "nu" */
 export function untilText(target: Date, now = new Date()): string {
   const mins = Math.round((target.getTime() - now.getTime()) / 60_000);
   if (mins <= 0) return 'nu';
@@ -28,7 +28,8 @@ export function untilText(target: Date, now = new Date()): string {
   const h = Math.floor(mins / 60);
   const m = mins % 60;
   if (h < 24) return m ? `om ${h} t ${m} min` : `om ${h} t`;
-  return `om ${Math.round(h / 24)} dage`;
+  const days = Math.round(h / 24);
+  return `om ${days} ${days === 1 ? 'dag' : 'dage'}`;
 }
 
 /** Deadline urgency for badges. */

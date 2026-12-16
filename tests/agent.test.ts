@@ -232,6 +232,7 @@ describe('a chat turn', () => {
   it('rebuilds a text-only history and describes the tools in a namespace', () => {
     const turns: any[] = [{ role: 'user', text: 'Hej' }, { role: 'assistant', parts: [{ type: 'tool', label: 'x' }, { type: 'text', text: 'Svar', phase: 'final_answer' }] }];
     expect(inputFromTurns(turns)).toEqual([{ role: 'user', content: 'Hej' }, { role: 'assistant', content: 'Svar', phase: 'final_answer' }]);
+    expect(inputFromTurns([{ role: 'user', text: 'Se her', images: ['data:a', 'data:b'] }])).toEqual([{ role: 'user', content: 'Se her\n(Eleven vedhæftede 2 billeder her, som ikke længere er med i samtalen.)' }]);
     expect(RESPONSES_TOOLS[0].name).toBe('lectio');
     expect(RESPONSES_TOOLS[0].tools.every((t: any) => t.strict && t.parameters.additionalProperties === false)).toBe(true);
     expect(instructions({ name: 'Demo Elev', school: 'Demo Gymnasium' })).toMatch(/Demo Elev[\s\S]*list_assignments/);
