@@ -1,5 +1,6 @@
 // Connects the navigation model (tabs.ts) to the router: every navigation becomes
 // an event, and the shell's own navigations carry their intent along.
+import { motionScrollBehavior } from '@/lib/motion';
 import type { createHashRouter } from 'react-router';
 import { initNav, navReduce, type Command, type Intent, type NavState } from './tabs';
 
@@ -44,7 +45,7 @@ export const navAt = (key: string): NavState => history.get(key) ?? state!;
 export function runNav(command: Command | null) {
   if (!command || !router) return;
   if (command.type === 'scrollTop') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: motionScrollBehavior() });
     return;
   }
   const { intent } = command;

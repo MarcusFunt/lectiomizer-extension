@@ -1,5 +1,6 @@
 // Reads a page of a book aloud with the browser's own voices (speechSynthesis),
 // one paragraph at a time, marking the paragraph being read.
+import { motionScrollBehavior } from '@/lib/motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const UNIT = 'h1, h2, h3, h4, h5, p, li, figcaption, td, th, dt, dd, blockquote';
@@ -66,7 +67,7 @@ export function useReadAloud(root: React.RefObject<HTMLElement | null>, voice: s
       if (!el) return;
       el.setAttribute('data-speaking', '');
       const r = el.getBoundingClientRect();
-      if (r.top < 80 || r.bottom > window.innerHeight - 120) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (r.top < 80 || r.bottom > window.innerHeight - 120) el.scrollIntoView({ block: 'center', behavior: motionScrollBehavior() });
     },
     [root],
   );

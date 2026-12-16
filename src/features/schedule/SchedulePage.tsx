@@ -474,10 +474,10 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
           </div>
           {/* The week grid needs about 600px: the browser from md up, and a foldable's inner screen.
               Both views stay mounted, so folding keeps the picked day and the week. */}
-          <div className="lx-print-grid hidden md:block mobile:fold:block">
+          <div className="lx-print-grid content-reveal hidden md:block mobile:fold:block">
             <WeekGrid days={days} now={now} compareName={comparing ? compare.name : undefined} notes={isMobile ? NOTES_OFF : notesMode} />
           </div>
-          <div className="lx-print-agenda md:hidden mobile:fold:hidden">
+          <div className="lx-print-agenda content-reveal md:hidden mobile:fold:hidden">
             <SwipeDays
               days={days}
               now={now}

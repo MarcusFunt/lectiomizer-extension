@@ -1,0 +1,180 @@
+{
+  "baseline": {
+    "layout": [
+      {
+        "LayoutCount": 107,
+        "RecalcStyleCount": 143,
+        "LayoutDuration": 0.008638,
+        "RecalcStyleDuration": 0.024667,
+        "ScriptDuration": 0.023506
+      },
+      {
+        "LayoutCount": 104,
+        "RecalcStyleCount": 140,
+        "LayoutDuration": 0.008681,
+        "RecalcStyleDuration": 0.024443,
+        "ScriptDuration": 0.018872
+      },
+      {
+        "LayoutCount": 104,
+        "RecalcStyleCount": 141,
+        "LayoutDuration": 0.008278,
+        "RecalcStyleDuration": 0.023439,
+        "ScriptDuration": 0.018803
+      },
+      {
+        "LayoutCount": 99,
+        "RecalcStyleCount": 136,
+        "LayoutDuration": 0.006447,
+        "RecalcStyleDuration": 0.026368,
+        "ScriptDuration": 0.023227
+      },
+      {
+        "LayoutCount": 102,
+        "RecalcStyleCount": 140,
+        "LayoutDuration": 0.007091,
+        "RecalcStyleDuration": 0.022535,
+        "ScriptDuration": 0.021186
+      }
+    ],
+    "route": [
+      {
+        "warm": false,
+        "ms": 169
+      },
+      {
+        "warm": false,
+        "ms": 176
+      },
+      {
+        "warm": false,
+        "ms": 173
+      },
+      {
+        "warm": false,
+        "ms": 184
+      },
+      {
+        "warm": false,
+        "ms": 158
+      },
+      {
+        "warm": false,
+        "ms": 167
+      },
+      {
+        "warm": true,
+        "ms": 145
+      },
+      {
+        "warm": true,
+        "ms": 159
+      },
+      {
+        "warm": true,
+        "ms": 134
+      },
+      {
+        "warm": true,
+        "ms": 138
+      },
+      {
+        "warm": true,
+        "ms": 161
+      },
+      {
+        "warm": true,
+        "ms": 149
+      }
+    ]
+  },
+  "after": {
+    "layout": [
+      {
+        "LayoutCount": 18,
+        "RecalcStyleCount": 114,
+        "LayoutDuration": 0.001448,
+        "RecalcStyleDuration": 0.018935,
+        "ScriptDuration": 0.014057
+      },
+      {
+        "LayoutCount": 18,
+        "RecalcStyleCount": 114,
+        "LayoutDuration": 0.001426,
+        "RecalcStyleDuration": 0.023028,
+        "ScriptDuration": 0.016531
+      },
+      {
+        "LayoutCount": 18,
+        "RecalcStyleCount": 114,
+        "LayoutDuration": 0.001261,
+        "RecalcStyleDuration": 0.021272,
+        "ScriptDuration": 0.014759
+      },
+      {
+        "LayoutCount": 18,
+        "RecalcStyleCount": 114,
+        "LayoutDuration": 0.001315,
+        "RecalcStyleDuration": 0.019497,
+        "ScriptDuration": 0.016729
+      },
+      {
+        "LayoutCount": 18,
+        "RecalcStyleCount": 114,
+        "LayoutDuration": 0.001276,
+        "RecalcStyleDuration": 0.020308,
+        "ScriptDuration": 0.012198
+      }
+    ],
+    "route": [
+      {
+        "warm": false,
+        "ms": 188
+      },
+      {
+        "warm": false,
+        "ms": 149
+      },
+      {
+        "warm": false,
+        "ms": 181
+      },
+      {
+        "warm": false,
+        "ms": 171
+      },
+      {
+        "warm": false,
+        "ms": 185
+      },
+      {
+        "warm": false,
+        "ms": 209
+      },
+      {
+        "warm": true,
+        "ms": 143
+      },
+      {
+        "warm": true,
+        "ms": 146
+      },
+      {
+        "warm": true,
+        "ms": 175
+      },
+      {
+        "warm": true,
+        "ms": 134
+      },
+      {
+        "warm": true,
+        "ms": 142
+      },
+      {
+        "warm": true,
+        "ms": 141
+      }
+    ]
+  }
+}

@@ -95,7 +95,7 @@ export default function HomeworkPage() {
           <ErrorState error={error} onRetry={() => refetch()} href={lectioUrl} />
         </Card>
       ) : shown.length ? (
-        <div className={isMobile ? 'space-y-5' : 'space-y-7'}>
+        <div className={cn('content-reveal', isMobile ? 'space-y-5' : 'space-y-7')}>
           {shown.map((day) => (
             <DaySection key={day.key || 'undated'} day={day} now={now} ticks={ticks} todos={todos} />
           ))}

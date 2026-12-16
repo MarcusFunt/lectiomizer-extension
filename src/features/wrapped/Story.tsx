@@ -195,7 +195,7 @@ function Blobs({ theme }: { theme: Theme }) {
       <div className="wr-float absolute -top-[18%] -right-[30%] aspect-square w-[95%] rounded-full opacity-70 blur-3xl transition-colors duration-700" style={{ background: theme.blobs[0] }} />
       <div
         className="wr-float absolute -bottom-[22%] -left-[35%] aspect-square w-[110%] rounded-full opacity-60 blur-3xl transition-colors duration-700"
-        style={{ background: theme.blobs[1], animationDelay: '-5s', animationDirection: 'reverse' }}
+        style={{ background: theme.blobs[1], animationDelay: '300ms', animationDirection: 'reverse' }}
       />
     </div>
   );

@@ -1,6 +1,7 @@
 // Answer a Spørgeskema. The answers live in local state and are written into
 // Lectio's own form on "Gem" (draft, only the student sees it) or "Indsend"
 // (final: the owner sees it, and it can no longer be changed).
+import { motionScrollBehavior } from '@/lib/motion';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useBlocker, useParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -105,7 +106,7 @@ function Questionnaire({ loaded, url, deadline }: { loaded: Loaded<Questionnaire
         setSent(true);
         // Load the (now read-only) page again next time it is opened.
         client.invalidateQueries({ queryKey: key, refetchType: 'none' });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: motionScrollBehavior() });
         return;
       }
       // The saved page carries the form for the next postback.

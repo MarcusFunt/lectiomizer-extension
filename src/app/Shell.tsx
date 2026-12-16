@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Collapsible } from 'radix-ui';
 import { ChevronDown, ExternalLink, House, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, SunMoon, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { shortcut } from '@/lib/platform';
@@ -59,27 +60,35 @@ function NavGroup({ id, label, items, collapsed, onNavigate }: { id: 'study' | '
   const { settings, update } = useSettings();
   const { pathname } = useLocation();
   const active = items.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`));
-  const open = !!settings.navOpen?.[id];
-  const shown = open || active;
-  const toggle = () => update({ navOpen: { ...settings.navOpen, [id]: !open } });
+  const [override, setOverride] = useState<{ path: string; open: boolean } | null>(null);
+  useEffect(() => { setOverride(null); }, [pathname]);
+  const shown = override?.path === pathname ? override.open : !!settings.navOpen?.[id] || active;
+  const toggle = (open: boolean) => {
+    setOverride({ path: pathname, open });
+    update({ navOpen: { ...settings.navOpen, [id]: open } });
+  };
   return (
-    <>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={shown}
-        title={collapsed ? label : undefined}
-        aria-label={collapsed ? label : undefined}
-        className={cn(
-          'mt-2 flex h-8 w-full items-center rounded-lg text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase transition-colors hover:bg-surface-3/60 hover:text-fg-muted',
-          collapsed ? 'justify-center border-t border-border' : 'justify-between px-2.5',
-        )}
-      >
-        {!collapsed && label}
-        <ChevronDown className={cn('size-3.5 transition-transform', !shown && '-rotate-90')} />
-      </button>
-      {shown && items.map(({ to, label: text, icon }) => <NavItem key={to} to={to} label={text} icon={icon} collapsed={collapsed} onNavigate={onNavigate} />)}
-    </>
+    <Collapsible.Root open={shown} onOpenChange={toggle}>
+      <Collapsible.Trigger asChild>
+        <button
+          type="button"
+          title={collapsed ? label : undefined}
+          aria-label={collapsed ? label : undefined}
+          className={cn(
+            'mt-2 flex h-8 w-full items-center rounded-lg text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase transition-colors hover:bg-surface-3/60 hover:text-fg-muted',
+            collapsed ? 'justify-center border-t border-border' : 'justify-between px-2.5',
+          )}
+        >
+          {!collapsed && label}
+          <ChevronDown className={cn('size-3.5 transition-transform', !shown && '-rotate-90')} />
+        </button>
+      </Collapsible.Trigger>
+      <Collapsible.Content className="nav-group-content" inert={!shown}>
+        <div className="space-y-0.5 pt-0.5">
+          {items.map(({ to, label: text, icon }) => <NavItem key={to} to={to} label={text} icon={icon} collapsed={collapsed} onNavigate={onNavigate} />)}
+        </div>
+      </Collapsible.Content>
+    </Collapsible.Root>
   );
 }
 

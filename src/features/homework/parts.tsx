@@ -1,5 +1,5 @@
 // Small pieces shared by Lektier and the overview: the round tick and the to-do form.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,12 @@ import { dateKey } from './todo-model';
 export function CheckButton({ checked, onChange, label, className }: { checked: boolean; onChange: () => void; label: string; className?: string }) {
   // A tick the student just set pops once; ticks already there when the page loads stay still.
   const [pop, setPop] = useState(false);
+  useEffect(() => {
+    if (!pop) return;
+    // Animation events do not fire when reduced motion disables the animation.
+    const timer = window.setTimeout(() => setPop(false), 350);
+    return () => window.clearTimeout(timer);
+  }, [pop]);
   return (
     <button
       type="button"

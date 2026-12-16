@@ -81,7 +81,7 @@ export function NowCard({ current, now }: { current: { lesson: FlatLesson; runni
                   aria-valuemax={100}
                   aria-valuenow={Math.round(progress * 100)}
                 >
-                  <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${Math.max(2, progress * 100)}%`, background: color.bar }} />
+                  <div className="progress-fill h-full w-full rounded-full" style={{ transform: `scaleX(${Math.max(0.02, progress)})`, background: color.bar }} />
                 </div>
                 <div className="mt-1.5 flex justify-between text-[12px] text-fg-subtle tabular-nums">
                   <span>{durationText(elapsed)} gået</span>

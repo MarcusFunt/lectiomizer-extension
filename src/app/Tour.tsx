@@ -346,7 +346,7 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
           )}
           style={spot}
         >
-          {interactive && <span className="absolute -inset-1 animate-ping rounded-xl ring-2 ring-accent/60" />}
+          {interactive && <span className="absolute -inset-1 tour-attention rounded-xl ring-2 ring-accent/60" />}
         </div>
       )}
       <div

@@ -89,7 +89,7 @@ html.mobile {
   --animate-fade: fade 180ms var(--ease-out);
   --animate-pop: pop-in 200ms var(--ease-out);
   --animate-shimmer: shimmer 1.6s linear 2;
-  /* A faster spinner makes the same wait feel shorter. */
+  /* Activity icons accompany text or a pending state. */
   --animate-spin: spin 0.75s linear infinite;
 
   @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -179,6 +179,8 @@ html.density-compact { --spacing: 0.215rem; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      transition-delay: 0ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
@@ -312,8 +314,8 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
 .wr-pop { animation: wr-pop 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .wr-grow-x { transform-origin: left; animation: wr-grow-x 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .wr-grow-y { transform-origin: bottom; animation: wr-grow-y 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.wr-float { animation: wr-float 11s ease-in-out infinite; }
-.wr-spin { animation: wr-spin 60s linear infinite; }
+.wr-float { animation: wr-float 4s ease-in-out 1; }
+.wr-spin { animation: wr-spin 4s linear 1; }
 @media (prefers-reduced-motion: reduce) {
   .wr-rise, .wr-pop, .wr-grow-x, .wr-grow-y, .wr-float, .wr-spin { animation: none; }
 }
@@ -376,6 +378,7 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
+  background: color-mix(in oklab, var(--color-accent) 15%, transparent);
   transition: opacity var(--motion-fast) linear;
 }
 .fetch-progress-bar {
@@ -388,7 +391,7 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
   animation: progress-reveal 100ms linear 160ms forwards;
 }
 .fetch-progress[data-active='true'] .fetch-progress-bar {
-  animation: progress-travel 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: progress-travel 1.1s cubic-bezier(0.45, 0, 0.55, 1) 4;
 }
 @keyframes progress-reveal { to { opacity: 1; } }
 @keyframes progress-travel {
@@ -396,7 +399,7 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
   to { transform: translateX(320%); }
 }
 
-.live-indicator { animation: live-pulse 1.8s var(--ease-out) 3; }
+.live-indicator { animation: live-pulse 1.8s var(--ease-out) 2; }
 @keyframes live-pulse {
   0%, 100% { transform: scale(1); opacity: 0.6; }
   65% { transform: scale(1.7); opacity: 0; }
@@ -406,4 +409,56 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
   .skeleton-shimmer::after { display: none; }
   .fetch-progress[data-active='true'] { animation: none; opacity: 1; }
   .fetch-progress[data-active='true'] .fetch-progress-bar { animation: none; width: 100%; }
+}
+
+/* The selected segment is laid out once per change and moves with a transform. */
+.segmented-thumb {
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  transform-origin: top left;
+}
+
+/* Collapsible navigation retains its place in the document while opening. */
+.nav-group-content { overflow: hidden; }
+.nav-group-content[data-state='open'] {
+  animation: nav-group-open var(--motion-normal) var(--ease-out);
+}
+.nav-group-content[data-state='closed'] {
+  animation: nav-group-close var(--motion-fast) var(--ease-out);
+}
+@keyframes nav-group-open {
+  from { height: 0; opacity: 0; }
+  to { height: var(--radix-collapsible-content-height); opacity: 1; }
+}
+@keyframes nav-group-close {
+  from { height: var(--radix-collapsible-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}
+
+/* Reveal loaded content without delaying its availability or moving its layout. */
+.content-reveal { animation: content-reveal var(--motion-normal) var(--ease-out); }
+@keyframes content-reveal { from { opacity: 0.92; } to { opacity: 1; } }
+.progress-fill { transform-origin: left center; transition: transform 700ms var(--ease-out); }
+
+/* A brief hint in the walkthrough stops on its own. */
+.tour-attention { animation: tour-attention 1.2s var(--ease-out) 2; }
+@keyframes tour-attention {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(1.035); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-group-content[data-state], .content-reveal, .tour-attention { animation: none; }
+  .progress-fill { transition: none; }
+}
+
+/* Photo placeholders settle into a static state if a request is slow. */
+.placeholder-pulse { animation: placeholder-pulse 1.4s ease-in-out 2; }
+@keyframes placeholder-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .placeholder-pulse { animation: none; }
 }
