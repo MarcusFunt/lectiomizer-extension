@@ -105,6 +105,10 @@ try {
   await send('Fetch.enable', { patterns: [{ urlPattern: 'https://*/*' }, { urlPattern: 'http://*/*' }] }, sid);
   await send('Page.navigate', { url: ext + 'app.html#/assignments/123?elevid=9' }, sid);
   await wait(() => evaluate(sid, '!!document.querySelector("input[type=file]")'));
+  await wait(() => evaluate(sid, '!!document.querySelector(\'img[src="/icon/brand.svg"]\')?.naturalWidth'));
+  assert.equal(await evaluate(sid, 'document.querySelector(\'link[rel="icon"][type="image/svg+xml"]\')?.href.endsWith("/icon/brand.svg")'), true);
+  assert.equal(await evaluate(sid, 'chrome.runtime.getManifest().icons["32"]'), 'icon/32.png');
+  console.log('The supplied blue logo loaded in the app, tab and extension icon.');
   const inject = '(()=>{const dt=new DataTransfer();dt.items.add(new File(["demo only"],"demo.pdf",{type:"application/pdf"}));const i=document.querySelector("input[type=file]");i.files=dt.files;i.dispatchEvent(new Event("change",{bubbles:true}));})()';
   const button = '[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="Aflever dokument")';
   async function submit() {

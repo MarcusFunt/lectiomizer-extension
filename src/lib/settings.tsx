@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { applyFavicon } from './favicon';
 import { getItem, isExtension, onItemChange, setItem } from './storage';
 import { applySubjectColors, applySubjectNames, type SubjectColors, type SubjectLinksMap, type SubjectNames } from './subjects';
 
@@ -81,7 +80,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const el = document.documentElement;
     if (settings.accent && settings.accent !== 'coral') el.dataset.accent = settings.accent;
     else delete el.dataset.accent;
-    applyFavicon(settings.accent);
     el.classList.toggle('density-compact', settings.density === 'compact');
   }, [settings.accent, settings.density]);
   const update = (patch: Partial<Settings>) =>
