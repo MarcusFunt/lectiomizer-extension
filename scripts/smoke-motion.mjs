@@ -1,7 +1,7 @@
 // Check shared motion and keyboard behavior against the synthetic local preview.
 // Set CHROME_BINARY to a Chromium executable. CHROME_NO_SANDBOX is only for
 // isolated environments where the browser's sandbox is unavailable.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
@@ -62,6 +62,7 @@ async function click(sessionId, selector) {
 }
 
 try {
+  execFileSync(process.execPath, ['scripts/gen-fixtures.mjs', '--demo'], { stdio: 'pipe' });
   preview = spawn(process.execPath, [
     resolve('node_modules/vite/bin/vite.js'), '--config', 'vite.app.config.ts',
     '--host', '127.0.0.1', '--port', String(port), '--strictPort',
