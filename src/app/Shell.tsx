@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { useIsFetching } from '@tanstack/react-query';
+import { Collapsible } from 'radix-ui';
 import { ChevronDown, ExternalLink, House, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, SunMoon, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { shortcut } from '@/lib/platform';
 import { useSettings } from '@/lib/settings';
 import { originalLectioUrl } from '@/lib/takeover';
 import { Button } from '@/components/ui/button';
+import { FetchProgress } from '@/components/ui/fetch-progress';
+import { useRouteIntent } from './route-preload';
 import { CommandPalette } from './CommandPalette';
 import { UserBadge } from './UserBadge';
 import { NotificationBell } from './NotificationCenter';
@@ -20,24 +22,27 @@ import { RatePrompt } from '@/features/rate/RatePrompt';
 import { NAV, NAV_SCHOOL, NAV_STUDY } from './nav-items';
 
 function NavItem({ to, label, icon: Icon, end, collapsed, onNavigate }: { to: string; label: string; icon: typeof House; end?: boolean; collapsed: boolean; onNavigate?: () => void }) {
+  const intent = useRouteIntent(to);
   return (
     <NavLink
+      {...intent}
       to={to}
       end={end}
       onClick={onNavigate}
       title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
       data-tour={to === '/chat' ? 'nav-chat' : undefined}
       className={({ isActive }) =>
         cn(
-          'group flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors',
+          'nav-item group relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors',
           collapsed && 'justify-center px-0',
-          isActive ? 'bg-surface text-fg shadow-card ring-1 ring-border' : 'text-fg-muted hover:bg-surface-3/60 hover:text-fg',
+          isActive ? 'bg-linear-to-r from-accent-soft to-secondary-soft text-accent-soft-fg ring-1 ring-accent/15' : 'text-fg-muted hover:bg-surface-3/60 hover:text-fg',
         )
       }
     >
       {({ isActive }) => (
         <>
-          <Icon className={cn('size-[18px] shrink-0', isActive ? 'text-accent' : 'text-fg-subtle group-hover:text-fg-muted')} strokeWidth={isActive ? 2.2 : 1.9} />
+          <Icon className={cn('size-[18px] shrink-0', isActive ? 'text-accent' : 'text-fg-subtle group-hover:text-secondary')} strokeWidth={isActive ? 2.2 : 1.9} />
           {!collapsed && <span className="truncate">{label}</span>}
         </>
       )}
@@ -55,40 +60,48 @@ function NavGroup({ id, label, items, collapsed, onNavigate }: { id: 'study' | '
   const { settings, update } = useSettings();
   const { pathname } = useLocation();
   const active = items.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`));
-  const open = !!settings.navOpen?.[id];
-  const shown = open || active;
-  const toggle = () => update({ navOpen: { ...settings.navOpen, [id]: !open } });
+  const [override, setOverride] = useState<{ path: string; open: boolean } | null>(null);
+  useEffect(() => { setOverride(null); }, [pathname]);
+  const shown = override?.path === pathname ? override.open : !!settings.navOpen?.[id] || active;
+  const toggle = (open: boolean) => {
+    setOverride({ path: pathname, open });
+    update({ navOpen: { ...settings.navOpen, [id]: open } });
+  };
   return (
-    <>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={shown}
-        title={collapsed ? label : undefined}
-        aria-label={collapsed ? label : undefined}
-        className={cn(
-          'mt-2 flex h-8 w-full items-center rounded-lg text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase transition-colors hover:bg-surface-3/60 hover:text-fg-muted',
-          collapsed ? 'justify-center border-t border-border' : 'justify-between px-2.5',
-        )}
-      >
-        {!collapsed && label}
-        <ChevronDown className={cn('size-3.5 transition-transform', !shown && '-rotate-90')} />
-      </button>
-      {shown && items.map(({ to, label: text, icon }) => <NavItem key={to} to={to} label={text} icon={icon} collapsed={collapsed} onNavigate={onNavigate} />)}
-    </>
+    <Collapsible.Root open={shown} onOpenChange={toggle}>
+      <Collapsible.Trigger asChild>
+        <button
+          type="button"
+          title={collapsed ? label : undefined}
+          aria-label={collapsed ? label : undefined}
+          className={cn(
+            'mt-2 flex h-8 w-full items-center rounded-lg text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase transition-colors hover:bg-surface-3/60 hover:text-fg-muted',
+            collapsed ? 'justify-center border-t border-border' : 'justify-between px-2.5',
+          )}
+        >
+          {!collapsed && label}
+          <ChevronDown className={cn('size-3.5 transition-transform', !shown && '-rotate-90')} />
+        </button>
+      </Collapsible.Trigger>
+      <Collapsible.Content className="nav-group-content" inert={!shown}>
+        <div className="space-y-0.5 pt-0.5">
+          {items.map(({ to, label: text, icon }) => <NavItem key={to} to={to} label={text} icon={icon} collapsed={collapsed} onNavigate={onNavigate} />)}
+        </div>
+      </Collapsible.Content>
+    </Collapsible.Root>
   );
 }
 
 function Logo({ compact }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="relative flex size-8 items-center justify-center rounded-[10px] bg-accent text-accent-fg shadow-sm">
-        <svg viewBox="26 26 76 76" className="size-[20px]" fill="currentColor" aria-hidden>
-          <path d="M36 37a8 8 0 0 1 16 0v46h40a8 8 0 0 1 0 16H44a8 8 0 0 1-8-8z" />
-          <rect x="62" y="29" width="30" height="30" rx="8" fillOpacity={0.92} />
-          <rect x="62" y="64" width="30" height="11" rx="5.5" fillOpacity={0.45} />
-        </svg>
-      </div>
+      <img
+        src="/icon/brand.svg"
+        alt={compact ? 'Lectiomizer' : ''}
+        className="-m-1 size-10 shrink-0"
+        width={40}
+        height={40}
+      />
       {!compact && <span className="text-[15px] font-semibold tracking-[-0.02em]">Lectiomizer</span>}
     </div>
   );
@@ -130,7 +143,7 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
           data-tour="settings"
           title={collapsed ? 'Indstillinger' : undefined}
           className={({ isActive }) =>
-            cn('flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] transition-colors', collapsed && 'justify-center px-0', isActive ? 'bg-surface text-fg shadow-card ring-1 ring-border' : 'text-fg-subtle hover:bg-surface-3/60 hover:text-fg')
+            cn('flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] transition-colors', collapsed && 'justify-center px-0', isActive ? 'bg-linear-to-r from-accent-soft to-secondary-soft text-accent-soft-fg ring-1 ring-accent/15' : 'text-fg-subtle hover:bg-surface-3/60 hover:text-fg')
           }
         >
           <Settings className="size-4 shrink-0" />
@@ -156,16 +169,6 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
         </div>
       </div>
     </>
-  );
-}
-
-function GlobalProgress() {
-  const fetching = useIsFetching();
-  return (
-    <div aria-hidden className={cn('pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden transition-opacity duration-300', fetching ? 'opacity-100' : 'opacity-0')}>
-      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent" />
-      <style>{'@keyframes progress{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}'}</style>
-    </div>
   );
 }
 
@@ -200,10 +203,10 @@ export function Shell({ children }: { children?: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      <GlobalProgress />
+      <FetchProgress />
       {/* Desktop sidebar */}
-      <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2/60 transition-[width] duration-200 md:flex', collapsed ? 'w-[68px]' : 'w-[232px]')}>
-        <div className={cn('flex h-16 items-center px-4', collapsed ? 'justify-center' : 'justify-between')}>
+      <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2 bg-linear-to-b from-accent-soft/35 to-surface-2 transition-[width] duration-200 md:flex', collapsed ? 'w-[68px]' : 'w-[232px]')}>
+        <div className={cn('relative flex h-16 items-center px-4 after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-linear-to-r after:from-accent/70 after:via-secondary/60 after:to-transparent', collapsed ? 'justify-center' : 'justify-between')}>
           <Logo compact={collapsed} />
           {!collapsed && (
             <div className="flex items-center gap-0.5">
@@ -250,7 +253,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-black/30 animate-fade" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-surface-2 shadow-pop animate-[slide-in-left_300ms_var(--ease-drawer)] motion-reduce:animate-fade">
+          <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-surface-2 bg-linear-to-b from-accent-soft/35 to-surface-2 shadow-pop animate-[slide-in-left_300ms_var(--ease-drawer)] motion-reduce:animate-fade">
             <div className="flex h-14 items-center justify-between px-4">
               <Logo />
               <Button variant="ghost" size="icon-sm" aria-label="Luk menu" onClick={() => setMobileOpen(false)}>
@@ -263,7 +266,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-bg/80 px-4 backdrop-blur-md md:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-bg/80 px-4 backdrop-blur-md after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-linear-to-r after:from-accent/70 after:via-secondary/60 after:to-transparent md:hidden">
           <Button variant="ghost" size="icon" aria-label="Åbn menu" data-tour="nav" onClick={() => setMobileOpen(true)}>
             <Menu />
           </Button>

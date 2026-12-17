@@ -30,7 +30,7 @@ export function NowCard({ current, now }: { current: { lesson: FlatLesson; runni
       : { value: relativeDay(t.start, now).replace(/^./, (c) => c.toUpperCase()), label: `kl. ${fmtTime(t.start)}` };
 
   return (
-    <Card className="relative overflow-hidden" aria-label={running ? 'Lektion i gang' : 'Næste lektion'}>
+    <Card className="hero-panel relative overflow-hidden" aria-label={running ? 'Lektion i gang' : 'Næste lektion'}>
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-90" style={{ background: `radial-gradient(120% 140% at 0% 0%, ${color.bg} 0%, transparent 62%)` }} />
       <div aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: color.bar }} />
       <div className="relative flex flex-col gap-5 p-5 sm:p-6">
@@ -40,7 +40,7 @@ export function NowCard({ current, now }: { current: { lesson: FlatLesson; runni
               {running ? (
                 <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-surface px-2.5 text-[12px] font-semibold text-fg ring-1 ring-border">
                   <span className="relative flex size-2">
-                    <span className="absolute inset-0 animate-ping rounded-full opacity-60" style={{ background: color.bar }} />
+                    <span className="live-indicator absolute inset-0 rounded-full opacity-60" style={{ background: color.bar }} />
                     <span className="relative size-2 rounded-full" style={{ background: color.bar }} />
                   </span>
                   I gang nu
@@ -81,7 +81,7 @@ export function NowCard({ current, now }: { current: { lesson: FlatLesson; runni
                   aria-valuemax={100}
                   aria-valuenow={Math.round(progress * 100)}
                 >
-                  <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${Math.max(2, progress * 100)}%`, background: color.bar }} />
+                  <div className="progress-fill h-full w-full rounded-full" style={{ transform: `scaleX(${Math.max(0.02, progress)})`, background: color.bar }} />
                 </div>
                 <div className="mt-1.5 flex justify-between text-[12px] text-fg-subtle tabular-nums">
                   <span>{durationText(elapsed)} gået</span>
@@ -108,8 +108,8 @@ export function NowCard({ current, now }: { current: { lesson: FlatLesson; runni
 
 function NoLessons() {
   return (
-    <Card className="relative overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(120% 140% at 0% 0%, var(--color-accent-soft) 0%, transparent 60%)' }} />
+    <Card className="hero-panel relative overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-br from-accent-soft via-secondary-soft to-transparent" />
       <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
         <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface text-accent shadow-card ring-1 ring-border">
           <CalendarDays className="size-5" />

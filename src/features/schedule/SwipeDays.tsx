@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Info, Lock, StickyNote } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { prefersReducedMotion } from '@/lib/motion';
 import { CalendarPopover } from '@/components/ui/date-picker';
 import { fmtTime } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
@@ -249,25 +250,41 @@ export function SwipeDays({
   const todayKey = dayKey(now);
   const latest = useRef({ days, anchor, onAnchor, onEdge });
   latest.current = { days, anchor, onAnchor, onEdge };
-  /** Scrolls this component makes itself aren't the student swiping. */
-  const quietUntil = useRef(0);
+  // Programmatic jumps settle quietly. A touch or wheel gesture takes ownership immediately.
+  const scrollTarget = useRef<number | null>(null);
+  const lastWeek = useRef<string | null>(null);
 
   // Position 0 is the previous week's pane, then one position per day, then the next week's pane.
-  const toAnchor = () => {
+  const toAnchor = (animate = false) => {
     const el = scroller.current;
     if (!el || !el.clientWidth) return;
     const { days, anchor } = latest.current;
-    quietUntil.current = performance.now() + 250;
-    el.scrollLeft = Math.max(1, days.findIndex((d) => d.index === anchor) + 1) * el.clientWidth;
+    const target = Math.max(1, days.findIndex((d) => d.index === anchor) + 1) * el.clientWidth;
+    const distance = Math.abs(el.scrollLeft - target);
+    scrollTarget.current = target;
+    // Adjacent days share a spatial relationship. Longer jumps land immediately.
+    if (animate && !prefersReducedMotion() && distance > 1 && distance <= el.clientWidth * 1.1) {
+      el.scrollTo({ left: target, behavior: 'smooth' });
+    } else {
+      el.scrollLeft = target;
+    }
   };
-  useLayoutEffect(toAnchor, [anchorKey, days.length]);
+  useLayoutEffect(() => {
+    const week = anchorKey.split(':')[0];
+    const sameWeek = lastWeek.current === week;
+    lastWeek.current = week;
+    toAnchor(sameWeek);
+  }, [anchorKey, days.length]);
 
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
     let timer: ReturnType<typeof setTimeout>;
     const settle = () => {
-      if (performance.now() < quietUntil.current) return;
+      if (!el.clientWidth) return;
+      const target = scrollTarget.current;
+      scrollTarget.current = null;
+      if (target !== null && Math.abs(el.scrollLeft - target) < 2) return;
       const { days, onAnchor, onEdge } = latest.current;
       const pos = Math.round(el.scrollLeft / el.clientWidth);
       if (pos <= 0) onEdge(-1);
@@ -279,6 +296,7 @@ export function SwipeDays({
       clearTimeout(timer);
       timer = setTimeout(settle, 120);
     };
+    const userScroll = () => { scrollTarget.current = null; };
     // Turning or unfolding the phone changes the width: keep the same day in view.
     let width = el.clientWidth;
     const resized = new ResizeObserver(() => {
@@ -288,10 +306,14 @@ export function SwipeDays({
     });
     resized.observe(el);
     el.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('pointerdown', userScroll, { passive: true });
+    el.addEventListener('wheel', userScroll, { passive: true });
     return () => {
       clearTimeout(timer);
       resized.disconnect();
       el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('pointerdown', userScroll);
+      el.removeEventListener('wheel', userScroll);
     };
   }, []);
 

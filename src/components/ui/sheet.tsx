@@ -2,6 +2,7 @@
 // details that shouldn't take room on the page (the schedule's day notes …).
 // Its header is a handle: drag it down (or flick it) to put the sheet away.
 import { useRef, type PointerEvent, type ReactNode } from 'react';
+import { prefersReducedMotion } from '@/lib/motion';
 import { Dialog } from 'radix-ui';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -46,7 +47,7 @@ export function Sheet({
     if (!d || d.id !== e.pointerId || !el) return;
     const raw = e.clientY - d.y;
     // Down follows the finger; up gives a little, with growing resistance, instead of a hard stop.
-    d.dy = raw > 0 ? raw : -8 * (1 - Math.exp(raw / 60));
+    d.dy = raw > 0 ? raw : prefersReducedMotion() ? 0 : -8 * (1 - Math.exp(raw / 60));
     el.style.transform = `translateY(${d.dy}px)`;
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -61,7 +62,16 @@ export function Sheet({
       onOpenChange(false);
       return;
     }
-    el.style.transition = 'transform 320ms var(--ease-drawer)';
+    el.style.transition = prefersReducedMotion() ? '' : 'transform 200ms var(--ease-drawer)';
+    el.style.transform = '';
+  };
+
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id !== e.pointerId) return;
+    drag.current = null;
+    const el = ref.current;
+    if (!el) return;
+    el.style.transition = prefersReducedMotion() ? '' : 'transform 200ms var(--ease-drawer)';
     el.style.transform = '';
   };
 
@@ -80,7 +90,7 @@ export function Sheet({
           className={cn(
             // Floats above the phone app's bottom bar (--chrome-bottom) and clear of the side insets.
             'fixed inset-x-2 bottom-[calc(var(--chrome-bottom)+0.5rem)] z-50 mx-auto flex max-h-[min(75dvh,calc(var(--page-height)-2rem))] max-w-[560px] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-pop outline-none',
-            'data-[state=open]:animate-[sheet-up_420ms_var(--ease-drawer)] data-[state=closed]:animate-[sheet-down_220ms_var(--ease-out)_forwards]',
+            'data-[state=open]:animate-[sheet-up_260ms_var(--ease-drawer)] data-[state=closed]:animate-[sheet-down_160ms_var(--ease-out)_forwards]',
             'motion-reduce:data-[state=open]:animate-fade motion-reduce:data-[state=closed]:animate-[fade-out_140ms_forwards]',
             className,
           )}
@@ -90,7 +100,7 @@ export function Sheet({
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
+            onPointerCancel={onPointerCancel}
           >
             <span aria-hidden className="absolute top-1.5 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-border-strong" />
             <div className="min-w-0 flex-1 pt-1">

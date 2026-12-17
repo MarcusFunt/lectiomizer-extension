@@ -107,7 +107,7 @@ function cardPosition(rect: DOMRect | null, cardH: number): React.CSSProperties 
 
 function Personalize() {
   const { settings, update } = useSettings();
-  const accent = settings.accent ?? 'coral';
+  const accent = settings.accent ?? 'blue';
   return (
     <div className="mt-4 space-y-3 rounded-xl border border-border bg-surface-2/60 p-3">
       <div className="flex items-center justify-between gap-3">
@@ -346,7 +346,7 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
           )}
           style={spot}
         >
-          {interactive && <span className="absolute -inset-1 animate-ping rounded-xl ring-2 ring-accent/60" />}
+          {interactive && <span className="absolute -inset-1 tour-attention rounded-xl ring-2 ring-accent/60" />}
         </div>
       )}
       <div

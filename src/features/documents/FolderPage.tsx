@@ -1,6 +1,6 @@
 // A document folder (DokumentFolderRediger.aspx): create one ("Ny mappe"),
 // rename it, change its comment, make it public, move it or delete it.
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, ExternalLink, FolderPlus, LoaderCircle, Save, Trash2 } from 'lucide-react';
 import { Page, PageHeader } from '@/components/ui/page';
@@ -78,7 +78,10 @@ function FolderForm({ loaded, onClosed, fallback }: { loaded: Loaded; onClosed: 
   const nameId = useId();
   const commentId = useId();
   const placeId = useId();
+  const previous = useRef(data);
   useEffect(() => {
+    if (previous.current === data) return;
+    previous.current = data;
     setName(data.name.value);
     setComment(data.comment.value);
     setPublic(data.isPublic.checked);

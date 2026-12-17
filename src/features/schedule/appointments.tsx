@@ -205,7 +205,7 @@ function AppointmentDialog({ id, draftStart, onClose }: { id: string | null; dra
   const school = useSchoolId();
   const path = appointmentPath(id);
   // Always a fresh form: Lectio's viewstate must match what is saved.
-  const page = useLectioPage(path, read, { staleTime: 0, gcTime: 0, refetchOnWindowFocus: false });
+  const page = useLectioPage(path, read, { staleTime: 0, gcTime: 0, refetchOnWindowFocus: false, retainForm: true });
   const loaded = page.data;
   const save = useAppointmentSave(loaded);
   const opener = useAppointmentOpener();

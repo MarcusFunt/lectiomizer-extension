@@ -26,27 +26,29 @@ html.mobile {
   --chrome-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bar-bottom));
 }
 
-/* Design tokens. Surfaces are warm neutrals; the accent keeps a nod to Lectio's
-   red but softened to coral. Everything else derives from these. */
+/* Design tokens. Cool surfaces, blue primary actions and teal secondary accents. */
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
-  --color-bg: oklch(0.985 0.002 75);
-  --color-surface: oklch(1 0 0);
-  --color-surface-2: oklch(0.97 0.003 75);
-  --color-surface-3: oklch(0.94 0.004 75);
-  --color-border: oklch(0.915 0.004 75);
-  --color-border-strong: oklch(0.86 0.005 75);
-  --color-fg: oklch(0.22 0.01 60);
-  --color-fg-muted: oklch(0.48 0.01 60);
-  --color-fg-subtle: oklch(0.62 0.008 60);
+  --color-bg: oklch(0.972 0.016 235);
+  --color-surface: oklch(0.998 0.003 215);
+  --color-surface-2: oklch(0.953 0.022 230);
+  --color-surface-3: oklch(0.922 0.028 230);
+  --color-border: oklch(0.89 0.027 235);
+  --color-border-strong: oklch(0.81 0.035 235);
+  --color-fg: oklch(0.23 0.035 245);
+  --color-fg-muted: oklch(0.44 0.035 245);
+  --color-fg-subtle: oklch(0.49 0.03 245);
 
-  --color-accent: oklch(0.62 0.19 28);
-  --color-accent-hover: oklch(0.57 0.19 28);
-  --color-accent-fg: oklch(0.99 0.01 28);
-  --color-accent-soft: oklch(0.95 0.035 28);
-  --color-accent-soft-fg: oklch(0.48 0.16 28);
+  --color-accent: oklch(0.51 0.18 252);
+  --color-accent-hover: oklch(0.46 0.17 252);
+  --color-accent-fg: oklch(0.99 0.01 252);
+  --color-accent-soft: oklch(0.93 0.045 247);
+  --color-accent-soft-fg: oklch(0.39 0.145 252);
+  --color-secondary: oklch(0.48 0.095 188);
+  --color-secondary-soft: oklch(0.92 0.055 188);
+  --color-secondary-soft-fg: oklch(0.38 0.08 188);
 
   --color-success: oklch(0.62 0.14 155);
   --color-success-soft: oklch(0.95 0.04 155);
@@ -57,9 +59,9 @@ html.mobile {
   --color-danger: oklch(0.6 0.21 25);
   --color-danger-soft: oklch(0.95 0.04 25);
   --color-danger-soft-fg: oklch(0.5 0.19 25);
-  --color-info: oklch(0.6 0.15 250);
-  --color-info-soft: oklch(0.95 0.03 250);
-  --color-info-soft-fg: oklch(0.45 0.14 250);
+  --color-info: oklch(0.49 0.09 190);
+  --color-info-soft: oklch(0.94 0.04 190);
+  --color-info-soft-fg: oklch(0.42 0.08 190);
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -68,8 +70,8 @@ html.mobile {
   --radius-xl: 16px;
   --radius-2xl: 20px;
 
-  --shadow-card: 0 1px 2px oklch(0.2 0.01 60 / 0.04), 0 1px 1px oklch(0.2 0.01 60 / 0.02);
-  --shadow-pop: 0 12px 32px -8px oklch(0.2 0.01 60 / 0.18), 0 2px 6px oklch(0.2 0.01 60 / 0.06);
+  --shadow-card: 0 1px 2px oklch(0.25 0.045 240 / 0.06), 0 3px 8px -5px oklch(0.25 0.045 240 / 0.10);
+  --shadow-pop: 0 14px 36px -8px oklch(0.22 0.045 240 / 0.22), 0 3px 8px oklch(0.22 0.045 240 / 0.08);
 
   /* Motion. Strong curves: the built-in ones lack the punch that makes a response feel immediate.
      --ease-out for anything entering or answering a press, --ease-drawer for panels that travel
@@ -77,14 +79,17 @@ html.mobile {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --default-transition-duration: 160ms;
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+  --motion-panel: 240ms;
+  --default-transition-duration: 150ms;
   --default-transition-timing-function: var(--ease-out);
 
-  --animate-in: fade-in 180ms var(--ease-out);
+  --animate-in: fade-in var(--motion-normal) var(--ease-out);
   --animate-fade: fade 180ms var(--ease-out);
   --animate-pop: pop-in 200ms var(--ease-out);
-  --animate-shimmer: shimmer 1.6s linear infinite;
-  /* A faster spinner makes the same wait feel shorter. */
+  --animate-shimmer: shimmer 1.6s linear 2;
+  /* Activity icons accompany text or a pending state. */
   --animate-spin: spin 0.75s linear infinite;
 
   @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -94,52 +99,54 @@ html.mobile {
 }
 
 .dark {
-  --color-bg: oklch(0.16 0.004 60);
-  --color-surface: oklch(0.2 0.005 60);
-  --color-surface-2: oklch(0.235 0.005 60);
-  --color-surface-3: oklch(0.28 0.006 60);
-  --color-border: oklch(0.29 0.006 60);
-  --color-border-strong: oklch(0.36 0.007 60);
-  --color-fg: oklch(0.95 0.004 75);
-  --color-fg-muted: oklch(0.72 0.006 75);
-  --color-fg-subtle: oklch(0.56 0.006 75);
-  --color-accent: oklch(0.68 0.17 30);
-  --color-accent-hover: oklch(0.73 0.16 30);
-  --color-accent-fg: oklch(0.18 0.02 30);
-  --color-accent-soft: oklch(0.3 0.07 28);
-  --color-accent-soft-fg: oklch(0.85 0.09 30);
+  --color-bg: oklch(0.16 0.025 240);
+  --color-surface: oklch(0.205 0.028 240);
+  --color-surface-2: oklch(0.24 0.03 240);
+  --color-surface-3: oklch(0.285 0.032 240);
+  --color-border: oklch(0.32 0.036 240);
+  --color-border-strong: oklch(0.40 0.04 240);
+  --color-fg: oklch(0.95 0.012 250);
+  --color-fg-muted: oklch(0.76 0.02 250);
+  --color-fg-subtle: oklch(0.68 0.018 250);
+  --color-accent: oklch(0.74 0.14 250);
+  --color-accent-hover: oklch(0.79 0.13 250);
+  --color-accent-fg: oklch(0.17 0.025 245);
+  --color-accent-soft: oklch(0.30 0.075 250);
+  --color-accent-soft-fg: oklch(0.88 0.085 250);
+  --color-secondary: oklch(0.77 0.115 188);
+  --color-secondary-soft: oklch(0.29 0.06 188);
+  --color-secondary-soft-fg: oklch(0.88 0.08 188);
   --color-success-soft: oklch(0.3 0.05 155);
   --color-success-soft-fg: oklch(0.85 0.1 155);
   --color-warning-soft: oklch(0.32 0.06 75);
   --color-warning-soft-fg: oklch(0.88 0.1 85);
   --color-danger-soft: oklch(0.3 0.08 25);
   --color-danger-soft-fg: oklch(0.85 0.1 25);
-  --color-info-soft: oklch(0.3 0.06 250);
-  --color-info-soft-fg: oklch(0.85 0.08 250);
+  --color-info: oklch(0.75 0.11 190);
+  --color-info-soft: oklch(0.28 0.055 190);
+  --color-info-soft-fg: oklch(0.87 0.08 190);
   --shadow-card: 0 0 0 1px oklch(1 0 0 / 0.02);
   --shadow-pop: 0 16px 40px -8px oklch(0 0 0 / 0.6), 0 0 0 1px oklch(1 0 0 / 0.06);
   color-scheme: dark;
 }
 
-/* Accent presets (Indstillinger → Udseende). Coral is the default above; the
-   others swap hue (--ah) and chroma (--ac) and derive the five accent tokens. */
-html[data-accent='blue'] { --ah: 255; --ac: 0.17; }
-html[data-accent='green'] { --ah: 155; --ac: 0.14; }
-html[data-accent='violet'] { --ah: 295; --ac: 0.18; }
-html[data-accent='pink'] { --ah: 350; --ac: 0.19; }
+/* Optional blue and teal accent variations for appearance settings. */
+html[data-accent='teal'] { --ah: 190; --ac: 0.09; }
+html[data-accent='cyan'] { --ah: 225; --ac: 0.12; }
+html[data-accent='ocean'] { --ah: 250; --ac: 0.15; }
 html[data-accent] {
-  --color-accent: oklch(0.58 var(--ac) var(--ah));
-  --color-accent-hover: oklch(0.53 var(--ac) var(--ah));
+  --color-accent: oklch(0.50 var(--ac) var(--ah));
+  --color-accent-hover: oklch(0.45 var(--ac) var(--ah));
   --color-accent-fg: oklch(0.99 0.01 var(--ah));
-  --color-accent-soft: oklch(0.95 calc(var(--ac) * 0.2) var(--ah));
-  --color-accent-soft-fg: oklch(0.46 calc(var(--ac) * 0.85) var(--ah));
+  --color-accent-soft: oklch(0.94 calc(var(--ac) * 0.3) var(--ah));
+  --color-accent-soft-fg: oklch(0.40 calc(var(--ac) * 0.85) var(--ah));
 }
 html.dark[data-accent] {
-  --color-accent: oklch(0.7 calc(var(--ac) * 0.9) var(--ah));
-  --color-accent-hover: oklch(0.75 calc(var(--ac) * 0.85) var(--ah));
-  --color-accent-fg: oklch(0.18 0.02 var(--ah));
-  --color-accent-soft: oklch(0.3 calc(var(--ac) * 0.4) var(--ah));
-  --color-accent-soft-fg: oklch(0.86 calc(var(--ac) * 0.5) var(--ah));
+  --color-accent: oklch(0.75 calc(var(--ac) * 0.8) var(--ah));
+  --color-accent-hover: oklch(0.79 calc(var(--ac) * 0.75) var(--ah));
+  --color-accent-fg: oklch(0.17 0.02 var(--ah));
+  --color-accent-soft: oklch(0.29 calc(var(--ac) * 0.5) var(--ah));
+  --color-accent-soft-fg: oklch(0.87 calc(var(--ac) * 0.6) var(--ah));
 }
 
 /* Exits. Radix keeps a closing dialog, popover or menu mounted until its animation ends, so these
@@ -170,7 +177,14 @@ html.density-compact { --spacing: 0.215rem; }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-sm); }
   * { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      transition-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -300,8 +314,151 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
 .wr-pop { animation: wr-pop 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .wr-grow-x { transform-origin: left; animation: wr-grow-x 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .wr-grow-y { transform-origin: bottom; animation: wr-grow-y 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.wr-float { animation: wr-float 11s ease-in-out infinite; }
-.wr-spin { animation: wr-spin 60s linear infinite; }
+.wr-float { animation: wr-float 4s ease-in-out 1; }
+.wr-spin { animation: wr-spin 4s linear 1; }
 @media (prefers-reduced-motion: reduce) {
   .wr-rise, .wr-pop, .wr-grow-x, .wr-grow-y, .wr-float, .wr-spin { animation: none; }
+}
+
+/* Shared feedback uses opacity and transforms, so navigation never waits for motion. */
+@keyframes page-enter {
+  from { opacity: 0.86; }
+  to { opacity: 1; }
+}
+.page-enter { animation: page-enter var(--motion-normal) var(--ease-out); }
+
+.hero-panel {
+  background: linear-gradient(115deg,
+    color-mix(in oklab, var(--color-accent-soft) 64%, var(--color-surface)),
+    color-mix(in oklab, var(--color-secondary-soft) 55%, var(--color-surface)));
+}
+.hero-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-secondary), transparent 85%);
+  opacity: 0.65;
+}
+
+.nav-item::before {
+  content: '';
+  position: absolute;
+  inset: 9px auto 9px 0;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(var(--color-accent), var(--color-secondary));
+  transform: scaleY(0);
+  opacity: 0;
+  transition: transform var(--motion-normal) var(--ease-out), opacity var(--motion-fast) linear;
+}
+.nav-item[aria-current='page']::before { transform: scaleY(1); opacity: 1; }
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-3);
+}
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-surface) 75%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: skeleton-sweep 1.6s ease-in-out 100ms 2;
+}
+@keyframes skeleton-sweep { to { transform: translateX(100%); } }
+
+.fetch-progress {
+  position: fixed;
+  inset: var(--chrome-top) 0 auto;
+  z-index: 50;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background: color-mix(in oklab, var(--color-accent) 15%, transparent);
+  transition: opacity var(--motion-fast) linear;
+}
+.fetch-progress-bar {
+  width: 32%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-secondary));
+}
+.fetch-progress[data-active='true'] {
+  animation: progress-reveal 100ms linear 160ms forwards;
+}
+.fetch-progress[data-active='true'] .fetch-progress-bar {
+  animation: progress-travel 1.1s cubic-bezier(0.45, 0, 0.55, 1) 4;
+}
+@keyframes progress-reveal { to { opacity: 1; } }
+@keyframes progress-travel {
+  from { transform: translateX(-105%); }
+  to { transform: translateX(320%); }
+}
+
+.live-indicator { animation: live-pulse 1.8s var(--ease-out) 2; }
+@keyframes live-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  65% { transform: scale(1.7); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .skeleton-shimmer::after, .live-indicator { animation: none; }
+  .skeleton-shimmer::after { display: none; }
+  .fetch-progress[data-active='true'] { animation: none; opacity: 1; }
+  .fetch-progress[data-active='true'] .fetch-progress-bar { animation: none; width: 100%; }
+}
+
+/* The selected segment is laid out once per change and moves with a transform. */
+.segmented-thumb {
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  transform-origin: top left;
+}
+
+/* Collapsible navigation retains its place in the document while opening. */
+.nav-group-content { overflow: hidden; }
+.nav-group-content[data-state='open'] {
+  animation: nav-group-open var(--motion-normal) var(--ease-out);
+}
+.nav-group-content[data-state='closed'] {
+  animation: nav-group-close var(--motion-fast) var(--ease-out);
+}
+@keyframes nav-group-open {
+  from { height: 0; opacity: 0; }
+  to { height: var(--radix-collapsible-content-height); opacity: 1; }
+}
+@keyframes nav-group-close {
+  from { height: var(--radix-collapsible-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}
+
+/* Reveal loaded content without delaying its availability or moving its layout. */
+.content-reveal { animation: content-reveal var(--motion-normal) var(--ease-out); }
+@keyframes content-reveal { from { opacity: 0.92; } to { opacity: 1; } }
+.progress-fill { transform-origin: left center; transition: transform 700ms var(--ease-out); }
+
+/* A brief hint in the walkthrough stops on its own. */
+.tour-attention { animation: tour-attention 1.2s var(--ease-out) 2; }
+@keyframes tour-attention {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(1.035); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-group-content[data-state], .content-reveal, .tour-attention { animation: none; }
+  .progress-fill { transition: none; }
+}
+
+/* Photo placeholders settle into a static state if a request is slow. */
+.placeholder-pulse { animation: placeholder-pulse 1.4s ease-in-out 2; }
+@keyframes placeholder-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .placeholder-pulse { animation: none; }
 }

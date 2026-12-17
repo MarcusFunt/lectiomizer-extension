@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { applyFavicon } from './favicon';
 import { getItem, isExtension, onItemChange, setItem } from './storage';
+import { normalizeAccent, type Accent } from './appearance';
 import { applySubjectColors, applySubjectNames, type SubjectColors, type SubjectLinksMap, type SubjectNames } from './subjects';
 
 export interface School {
@@ -26,8 +26,8 @@ export interface Settings {
   toolbarPopup?: boolean;
   /** Send tabs that open Lectio's front door to the app instead (src/lib/takeover.ts). Off unless turned on. */
   openInsteadOfLectio?: boolean;
-  /** Accent colour preset (default coral), applied as `data-accent` on <html>, see app.css. */
-  accent?: 'coral' | 'blue' | 'green' | 'violet' | 'pink';
+  /** Accent colour preset, applied as `data-accent` on <html>, see app.css. */
+  accent?: Accent;
   /** Spacing density, applied as the `density-compact` class on <html>. */
   density?: 'normal' | 'compact';
   /** Page the app opens on (default the overview). */
@@ -52,8 +52,12 @@ export const roomVotesOn = (settings: Pick<Settings, 'roomVotes'>) => settings.r
 export const studienetOn = (settings: Pick<Settings, 'studienet'>) => settings.studienet !== false;
 
 // Outside the extension (dev harness) the fixtures belong to a demo school.
-const DEFAULTS: Settings = { school: isExtension ? null : { id: '123', name: 'Demo Gymnasium' }, theme: 'system', sidebarCollapsed: false, subjectColors: {}, messageSignature: true };
+const DEFAULTS: Settings = { school: isExtension ? null : { id: '123', name: 'Demo Gymnasium' }, theme: 'system', accent: 'blue', sidebarCollapsed: false, subjectColors: {}, messageSignature: true };
 const KEY = 'settings';
+
+function resolveSettings(saved: Partial<Settings>): Settings {
+  return { ...DEFAULTS, ...saved, accent: normalizeAccent(saved.accent) };
+}
 
 const Ctx = createContext<{ settings: Settings; update: (patch: Partial<Settings>) => void; ready: boolean } | null>(null);
 
@@ -62,10 +66,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     getItem<Partial<Settings>>(KEY, {}).then((s) => {
-      setSettings({ ...DEFAULTS, ...s });
+      setSettings(resolveSettings(s));
       setReady(true);
     });
-    return onItemChange<Partial<Settings>>(KEY, (s) => setSettings({ ...DEFAULTS, ...s }));
+    return onItemChange<Partial<Settings>>(KEY, (s) => setSettings(resolveSettings(s)));
   }, []);
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)');
@@ -79,9 +83,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   applySubjectNames(settings.subjectNames);
   useEffect(() => {
     const el = document.documentElement;
-    if (settings.accent && settings.accent !== 'coral') el.dataset.accent = settings.accent;
+    if (settings.accent && settings.accent !== 'blue') el.dataset.accent = settings.accent;
     else delete el.dataset.accent;
-    applyFavicon(settings.accent);
     el.classList.toggle('density-compact', settings.density === 'compact');
   }, [settings.accent, settings.density]);
   const update = (patch: Partial<Settings>) =>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Activity, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSettings } from '@/lib/settings';
 import { queryClient, readElevId } from '@/lib/lectio/query';
@@ -76,28 +76,55 @@ function SchoolSessionGate({ school, fallback, children }: {
     return () => { offQueries(); offMutations(); offOwner(); };
   }, [school.id]);
 
+  const changedOwner =
+    (session.error instanceof SessionUnverifiedError || session.error instanceof DeviceAccountError) && session.error.mismatch;
+  const showApp = !session.isPending && !session.isError && (fixture || !session.isFetching);
+  const [hasShownApp, setHasShownApp] = useState(false);
+
+  useEffect(() => {
+    if (showApp) setHasShownApp(true);
+    else if (changedOwner) setHasShownApp(false);
+  }, [showApp, changedOwner]);
+
   useEffect(() => {
     if (!session.isError) return;
     const predicate = (q: { queryKey: readonly unknown[] }) => q.queryKey[0] !== 'session';
     void queryClient.cancelQueries({ predicate });
-    queryClient.removeQueries({ predicate });
-    queryClient.getMutationCache().clear();
-  }, [session.isError]);
+    // Preserve the previous student's view and draft state while the account
+    // is unverified. A confirmed account change must discard both immediately.
+    if (changedOwner) {
+      queryClient.removeQueries({ predicate });
+      queryClient.getMutationCache().clear();
+    }
+  }, [session.isError, changedOwner]);
 
-  if (session.error instanceof NotLoggedInError) {
-    return <LoginGate school={school} checking={session.isFetching} onCheck={() => void session.refetch()} />;
+  let status: ReactNode = null;
+  if (!showApp) {
+    if (session.error instanceof NotLoggedInError) {
+      status = <LoginGate school={school} checking={session.isFetching} onCheck={() => void session.refetch()} />;
+    } else if (session.isPending || session.isFetching) {
+      status = fallback;
+    } else if (session.isError) {
+      status = (
+        <main className="mx-auto max-w-lg p-6">
+          <h1 className="text-xl font-semibold">Lectiomizer er låst</h1>
+          <p role="alert" className="my-3">{session.error instanceof SessionUnverifiedError || session.error instanceof DeviceAccountError
+            ? session.error.message
+            : 'Lectiomizer kunne ikke kontrollere din konto. Dine data vises ikke, før kontrollen lykkes.'}</p>
+          <button type="button" className="underline" onClick={() => void session.refetch()}>Tjek igen</button>
+        </main>
+      );
+    } else {
+      status = fallback;
+    }
   }
-  if (session.isPending || (!fixture && session.isFetching)) return fallback;
-  if (session.isError) {
-    return (
-      <main className="mx-auto max-w-lg p-6">
-        <h1 className="text-xl font-semibold">Lectiomizer er låst</h1>
-        <p role="alert" className="my-3">{session.error instanceof SessionUnverifiedError || session.error instanceof DeviceAccountError
-          ? session.error.message
-          : 'Lectiomizer kunne ikke kontrollere din konto. Dine data vises ikke, før kontrollen lykkes.'}</p>
-        <button type="button" className="underline" onClick={() => void session.refetch()}>Tjek igen</button>
-      </main>
-    );
-  }
-  return children;
+
+  return (
+    <>
+      {(showApp || (hasShownApp && !changedOwner)) && (
+        <Activity mode={showApp ? 'visible' : 'hidden'}>{children}</Activity>
+      )}
+      {status}
+    </>
+  );
 }

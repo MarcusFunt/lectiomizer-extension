@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <title>Lectiomizer Blue Final</title>
+  <circle cx="80" cy="80" r="64" fill="#C5DCFF" stroke="#92B4EE" stroke-width="2.5"/>
+  <path fill="#2463D9" d="M44 36 L50 30 H77 V88 H115 V120 H44 Z"/>
+  <g fill="none" stroke="#E9F3FF" stroke-width="5.6" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M55.2 37 V109.3 H108"/>
+    <path d="M66.6 37 V97.9 H108"/>
+  </g>
+</svg>

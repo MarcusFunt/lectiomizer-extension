@@ -95,10 +95,13 @@ function DocumentForm({ loaded, onClosed }: { loaded: Loaded; onClosed: (folderI
   const [form, setForm] = useState<DocumentForm>(() => initialForm(data));
   const [saved, setSaved] = useState(false);
   const commentId = useId();
-  // Every action answers with Lectio's page as it now is (with the form values sent along).
+  // Resuming a hidden view reconnects effects. Reset only for a new page.
+  const previous = useRef(loaded);
   useEffect(() => {
+    if (previous.current.doc === loaded.doc && previous.current.data === loaded.data) return;
+    previous.current = loaded;
     setForm(initialForm(loaded.data));
-  }, [loaded.doc, loaded.data]);
+  }, [loaded]);
 
   const dirty = (() => {
     const start = initialForm(data);

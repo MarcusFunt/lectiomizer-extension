@@ -128,7 +128,7 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
   const shown = order.filter((g) => grouped[g].length > 0 && (view === 'all' || view === g));
 
   return (
-    <div className="space-y-5">
+    <div className="content-reveal space-y-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <Segmented value={view} onChange={setView} options={options} className="self-start overflow-x-auto max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2" />
         <div className="flex flex-1 flex-wrap items-center gap-2 lg:justify-end">

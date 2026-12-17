@@ -33,7 +33,7 @@ export function Avatar({ name, src, size = 32, className, zoom = true }: { name:
       </span>
     );
   }
-  if (!photo.src) return <span ref={ref} aria-hidden style={style} className={cn('inline-block shrink-0 animate-pulse rounded-full bg-surface-3 ring-1 ring-border', className)} />;
+  if (!photo.src) return <span ref={ref} aria-hidden style={style} className={cn('inline-block shrink-0 placeholder-pulse rounded-full bg-surface-3 ring-1 ring-border', className)} />;
 
   const img = <img src={photo.src} alt="" decoding="async" style={style} onError={() => setBroken(true)} className={cn('shrink-0 rounded-full bg-surface-3 object-cover ring-1 ring-border', !zoom && className)} />;
   if (!zoom) return img;
@@ -75,7 +75,7 @@ export function PhotoViewer({ open, onOpenChange, src, name }: { open: boolean; 
           {photo.src ? (
             <img src={photo.src} alt={name ? `Billede af ${name}` : ''} className="h-[min(70vh,480px)] w-auto max-w-[92vw] rounded-2xl bg-surface-3 object-contain shadow-pop animate-pop mobile:h-[min(calc(var(--page-height)-7rem),480px)]" />
           ) : (
-            <div className={cn('flex aspect-[3/4] h-[min(70vh,480px)] max-w-[92vw] items-center justify-center rounded-2xl bg-white/10 text-[13px] text-white/80', !photo.failed && 'animate-pulse')}>
+            <div className={cn('flex aspect-[3/4] h-[min(70vh,480px)] max-w-[92vw] items-center justify-center rounded-2xl bg-white/10 text-[13px] text-white/80', !photo.failed && 'placeholder-pulse')}>
               {photo.failed && 'Billedet kunne ikke hentes'}
             </div>
           )}

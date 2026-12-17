@@ -4,7 +4,7 @@
 // mode. This page always works in edit mode: if Lectio answers in read mode, we
 // press its "Rediger" button (a postback) first, and again after a save if
 // Lectio drops back to read mode, so the student can keep writing.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, Check, ExternalLink, LoaderCircle, Lock, Save } from 'lucide-react';
@@ -42,25 +42,31 @@ export default function FeedbackWritePage() {
   const school = useSchoolId();
   const url = pageUrl(school, feedbackPath(id));
   const backTo = `/lesson/${encodeURIComponent(id)}/feedback`;
+  const retained = useRef<Loaded<FeedbackData> | null>(null);
   const query = useQuery<Loaded<FeedbackData>>({
     queryKey: editQueryKey(url),
-    queryFn: async () => ({ ...(await enterEditMode(await getPage(url))), url }),
+    queryFn: async () => retained.current?.url === url
+      ? retained.current
+      : { ...(await enterEditMode(await getPage(url))), url },
     // The editor owns this page's state; never refetch under it.
     staleTime: Infinity,
     gcTime: 0,
     refetchOnWindowFocus: false,
     retry: (count, error) => !(error instanceof NotLoggedInError) && count < 1,
   });
-  const loaded = query.data;
+  useLayoutEffect(() => {
+    if (query.data?.url === url) retained.current = query.data;
+  }, [query.data, url]);
+  const loaded = query.data ?? (retained.current?.url === url ? retained.current : undefined);
 
   return (
     <Page className="max-w-[920px]">
       <Button variant="ghost" size="sm" asChild className="-ml-2.5 mb-3 text-fg-muted mobile:hidden">
         <Link replace to={backTo}><ArrowLeft /> Elevfeedback</Link>
       </Button>
-      {query.isPending ? (
+      {query.isPending && !loaded ? (
         <WriteSkeleton />
-      ) : query.error ? (
+      ) : query.error && !loaded ? (
         <Card><ErrorState error={query.error} onRetry={() => query.refetch()} href={url} /></Card>
       ) : loaded && loaded.data.editing && loaded.data.own?.editor ? (
         <Writer loaded={loaded} url={url} backTo={backTo} />

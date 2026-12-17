@@ -105,6 +105,40 @@ try {
   await send('Fetch.enable', { patterns: [{ urlPattern: 'https://*/*' }, { urlPattern: 'http://*/*' }] }, sid);
   await send('Page.navigate', { url: ext + 'app.html#/assignments/123?elevid=9' }, sid);
   await wait(() => evaluate(sid, '!!document.querySelector("input[type=file]")'));
+  await wait(() => evaluate(sid, '!!document.querySelector(\'img[src="/icon/brand.svg"]\')?.naturalWidth'));
+  assert.equal(await evaluate(sid, 'document.querySelector(\'link[rel="icon"][type="image/svg+xml"]\')?.href.endsWith("/icon/brand.svg")'), true);
+  assert.equal(await evaluate(sid, 'chrome.runtime.getManifest().icons["32"]'), 'icon/32.png');
+  const readTheme = () => evaluate(sid, `(() => {
+    const styles = getComputedStyle(document.documentElement);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    const pixel = (name) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = styles.getPropertyValue(name).trim();
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3);
+    };
+    return { accent: pixel('--color-accent'), secondary: pixel('--color-secondary'), background: pixel('--color-bg') };
+  })()`);
+  const savedSettings = await evaluate(sid, 'chrome.storage.local.get("settings").then(x => x.settings)');
+  const saveSettings = (settings) => evaluate(sid, `chrome.storage.local.set({settings:${JSON.stringify(settings)}})`);
+  await saveSettings({ ...savedSettings, theme: 'light' });
+  await wait(() => evaluate(sid, '!document.documentElement.classList.contains("dark")'));
+  const light = await readTheme();
+  assert(light.accent[2] > light.accent[1] && light.accent[1] > light.accent[0]);
+  assert(light.secondary[1] > light.secondary[0] && light.secondary[2] > light.secondary[0]);
+  await saveSettings({ ...savedSettings, theme: 'dark' });
+  await wait(() => evaluate(sid, 'document.documentElement.classList.contains("dark")'));
+  const dark = await readTheme();
+  assert(dark.background[0] < light.background[0], JSON.stringify({ light, dark }));
+  assert(dark.accent[2] > dark.accent[0] && dark.secondary[1] > dark.secondary[0]);
+  await saveSettings({ ...savedSettings, theme: 'light', accent: 'green' });
+  await wait(() => evaluate(sid, 'document.documentElement.dataset.accent === "teal"'));
+  await saveSettings(savedSettings);
+  await wait(() => evaluate(sid, '!document.documentElement.dataset.accent'));
+  console.log('Blue and teal theme loaded in light and dark mode, with legacy palette migration.');
+  console.log('The supplied blue logo loaded in the app, tab and extension icon.');
   const inject = '(()=>{const dt=new DataTransfer();dt.items.add(new File(["demo only"],"demo.pdf",{type:"application/pdf"}));const i=document.querySelector("input[type=file]");i.files=dt.files;i.dispatchEvent(new Event("change",{bubbles:true}));})()';
   const button = '[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="Aflever dokument")';
   async function submit() {

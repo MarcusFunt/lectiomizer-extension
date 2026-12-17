@@ -185,6 +185,7 @@ function Overview() {
           onAddCountdown={pinned.add}
         />
       )}
+      <div className="content-reveal">
       <Layout
         hero={render(columnSections(layout, 'hero'))}
         side={render(columnSections(layout, 'side'))}
@@ -195,6 +196,7 @@ function Overview() {
           </>
         }
       />
+      </div>
     </Page>
   );
 }

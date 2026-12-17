@@ -232,8 +232,8 @@ function ChoiceResult({ q, keys, selected, onChoose }: { q: ResultQuestion; keys
                 </span>
                 <span className="mt-1 block h-2 overflow-hidden rounded-full bg-surface-3">
                   <span
-                    className={cn('block h-full rounded-full transition-[width] duration-300', on || (o.count === top && top > 0) ? 'bg-accent' : 'bg-accent/45')}
-                    style={{ width: `${Math.min(100, o.percent)}%` }}
+                    className={cn('progress-fill block h-full w-full rounded-full', on || (o.count === top && top > 0) ? 'bg-accent' : 'bg-accent/45')}
+                    style={{ transform: `scaleX(${Math.max(0, Math.min(1, o.percent / 100))})` }}
                   />
                 </span>
               </span>

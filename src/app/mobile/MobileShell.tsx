@@ -3,8 +3,7 @@
 // native inside the app and drawn here in a browser; both get the same instructions.
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { useIsFetching } from '@tanstack/react-query';
-import { cn } from '@/lib/cn';
+import { FetchProgress } from '@/components/ui/fetch-progress';
 import { useSettings } from '@/lib/settings';
 import { send, useNotices } from '@/lib/sync/hooks';
 import { useReloadOnTermChange } from '@/lib/lectio/useTerm';
@@ -83,16 +82,6 @@ function useScrollMemory(pageId: number | undefined) {
   }, [pageId]);
 }
 
-function Progress() {
-  const fetching = useIsFetching();
-  return (
-    <div aria-hidden className={cn('pointer-events-none fixed inset-x-0 top-[var(--chrome-top)] z-40 h-0.5 overflow-hidden transition-opacity duration-300', fetching ? 'opacity-100' : 'opacity-0')}>
-      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent" />
-      <style>{'@keyframes progress{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}'}</style>
-    </div>
-  );
-}
-
 export function MobileShell() {
   const { settings } = useSettings();
   const location = useLocation();
@@ -142,7 +131,7 @@ export function MobileShell() {
       <Bars {...bars} />
       {/* Without a top bar the page scrolls up under the status bar: keep the clock readable. */}
       {!TOP_BAR && !fullScreen && <div aria-hidden className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-bg/85 backdrop-blur-md print:hidden" />}
-      <Progress />
+      <FetchProgress />
       {/* Folding and unfolding only adds or removes the menu: <main> and the page in it stay mounted. */}
       <div className="flex pt-[var(--chrome-top)] pr-[env(safe-area-inset-right)] pb-[var(--chrome-bottom)] pl-[env(safe-area-inset-left)]">
         {pane && (

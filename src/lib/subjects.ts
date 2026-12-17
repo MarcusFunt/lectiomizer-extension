@@ -5,15 +5,17 @@
 import { useCallback, useMemo } from 'react';
 import { useSettings } from './settings';
 
+// Automatic colours stay within the blue and teal palette. Explicit subject
+// choices remain unchanged, including colours outside this range.
 const PALETTE = [
-  { bg: 'oklch(0.95 0.04 25)', fg: 'oklch(0.45 0.14 25)', bar: 'oklch(0.65 0.17 25)' },
-  { bg: 'oklch(0.95 0.045 250)', fg: 'oklch(0.42 0.13 250)', bar: 'oklch(0.62 0.15 250)' },
-  { bg: 'oklch(0.95 0.05 155)', fg: 'oklch(0.4 0.1 155)', bar: 'oklch(0.62 0.13 155)' },
-  { bg: 'oklch(0.96 0.055 85)', fg: 'oklch(0.45 0.1 70)', bar: 'oklch(0.75 0.14 80)' },
-  { bg: 'oklch(0.95 0.045 300)', fg: 'oklch(0.43 0.14 300)', bar: 'oklch(0.62 0.16 300)' },
-  { bg: 'oklch(0.95 0.045 195)', fg: 'oklch(0.42 0.09 195)', bar: 'oklch(0.65 0.11 195)' },
-  { bg: 'oklch(0.95 0.05 345)', fg: 'oklch(0.45 0.15 345)', bar: 'oklch(0.65 0.17 345)' },
-  { bg: 'oklch(0.95 0.05 55)', fg: 'oklch(0.47 0.12 50)', bar: 'oklch(0.7 0.15 55)' },
+  { bg: 'oklch(0.94 0.055 250)', fg: 'oklch(0.39 0.14 250)', bar: 'oklch(0.58 0.17 250)' },
+  { bg: 'oklch(0.94 0.055 195)', fg: 'oklch(0.38 0.085 195)', bar: 'oklch(0.60 0.105 195)' },
+  { bg: 'oklch(0.95 0.045 165)', fg: 'oklch(0.38 0.085 165)', bar: 'oklch(0.66 0.12 165)' },
+  { bg: 'oklch(0.93 0.055 220)', fg: 'oklch(0.38 0.105 220)', bar: 'oklch(0.64 0.13 220)' },
+  { bg: 'oklch(0.95 0.045 260)', fg: 'oklch(0.39 0.13 260)', bar: 'oklch(0.63 0.16 260)' },
+  { bg: 'oklch(0.92 0.055 180)', fg: 'oklch(0.35 0.075 180)', bar: 'oklch(0.55 0.09 180)' },
+  { bg: 'oklch(0.95 0.045 235)', fg: 'oklch(0.40 0.12 235)', bar: 'oklch(0.68 0.13 235)' },
+  { bg: 'oklch(0.93 0.055 205)', fg: 'oklch(0.37 0.095 205)', bar: 'oklch(0.58 0.12 205)' },
 ];
 // light-dark() follows the `color-scheme` set on .dark, so colours update with the
 // theme without re-rendering.

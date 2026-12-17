@@ -2,6 +2,7 @@
 // all the same Lectio page in different states, read by readMessages(); each
 // gets its own cache entry (keyed like useLectioPage) so the list stays visible
 // next to an open thread and useLectioAction updates the right one.
+import { useLayoutEffect, useRef } from 'react';
 import { cardPhoto } from '@/features/people/photos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -91,9 +92,11 @@ export function useCompose(active: boolean, to: string | null, listUrl: string) 
   const school = useSchoolId();
   const client = useQueryClient();
   const path = active ? composePath(to) : null;
+  const retained = useRef<Loaded<MessagesData> | undefined>(undefined);
+  const openedAt = useRef(Date.now());
   // Fetched afresh each time a composer opens (see ComposePane): the cached page holds the last
   // composer's subject, text and recipients, which must not end up in another draft.
-  return useLectioPage<MessagesData>(path, read, {
+  const page = useLectioPage<MessagesData>(path, read, {
     staleTime: Infinity,
     gcTime: 0,
     refetchOnMount: 'always',
@@ -101,6 +104,9 @@ export function useCompose(active: boolean, to: string | null, listUrl: string) 
     retry: false,
     queryFn: async () => {
       const url = pageUrl(school, path!);
+      // React may disconnect the query while the session is being checked.
+      // Keep the composer's current postback page, including its recipients.
+      if (retained.current?.url === url) return retained.current;
       const res = await fetchRaw(url);
       const doc = parseDocument(res.html, res.url);
       if (isLoginPage(res.url, doc)) throw new NotLoggedInError();
@@ -117,6 +123,10 @@ export function useCompose(active: boolean, to: string | null, listUrl: string) 
       throw new Error('Lectio åbnede ikke en ny besked.');
     },
   });
+  useLayoutEffect(() => {
+    if (page.data && page.dataUpdatedAt >= openedAt.current && path) retained.current = page.data;
+  }, [page.data, page.dataUpdatedAt, path]);
+  return page;
 }
 
 /** The people, classes and groups a message can go to (Lectio's cached search lists). */

@@ -190,7 +190,7 @@ export function NotificationBell({ collapsed }: { collapsed?: boolean }) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/20 animate-fade" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 right-0 z-50 flex w-[min(420px,100vw)] flex-col border-l border-border bg-surface shadow-pop outline-none data-[state=open]:animate-[slide-in-right_320ms_var(--ease-drawer)] data-[state=closed]:animate-[slide-out-right_200ms_var(--ease-out)_forwards] motion-reduce:animate-none"
+          className="fixed inset-y-0 right-0 z-50 flex w-[min(420px,100vw)] flex-col border-l border-border bg-surface shadow-pop outline-none data-[state=open]:animate-[slide-in-right_240ms_var(--ease-drawer)] data-[state=closed]:animate-[slide-out-right_160ms_var(--ease-out)_forwards] motion-reduce:animate-none"
         >
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <div className="min-w-0 flex-1">

@@ -1,3 +1,4 @@
+import { motionScrollBehavior } from '@/lib/motion';
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, Clock, ExternalLink, Eye, Lock, MapPin, MessagesSquare, PencilLine, RotateCw, UserRound } from 'lucide-react';
@@ -210,7 +211,7 @@ function Roster({ data }: { data: FeedbackData }) {
                 <button
                   type="button"
                   disabled={!paper && !own}
-                  onClick={() => document.getElementById(own ? 'own-heading' : `paper-${paper!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  onClick={() => document.getElementById(own ? 'own-heading' : `paper-${paper!.id}`)?.scrollIntoView({ behavior: motionScrollBehavior(), block: 'start' })}
                   className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[12.5px] hover:bg-surface-2 disabled:pointer-events-none"
                 >
                   <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', has ? 'bg-success' : 'bg-border-strong')} />

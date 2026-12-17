@@ -210,7 +210,7 @@ export async function runTurn({
       }
     } catch (error: any) {
       // A file the model can't take fails the whole request; drop files once.
-      if ((error?.kind === 'unsupported' || error?.status === 400) && !retriedFiles && withoutFiles(input)) {
+      if (filesRefused(error) && !retriedFiles && withoutFiles(input)) {
         retriedFiles = true;
         parts.length = mark;
         round--;
@@ -257,22 +257,54 @@ export async function runTurn({
   return parts;
 }
 
-/** Replaces file contents in tool results with a note. True if any changed. */
+/**
+ * The provider may have refused a file or image: a plain 400, or OpenRouter's
+ * 404 "No endpoints found that support image input" for text-only models.
+ */
+export const filesRefused = (error: any) =>
+  error?.kind === 'unsupported' || error?.status === 400 || (error?.status === 404 && /image|vision|modalit/i.test(`${error?.detail || ''} ${error?.message || ''}`));
+
+const isFile = (part: any) => part?.type === 'input_image' || part?.type === 'input_file';
+
+/** Replaces file contents in tool results, and images the student attached, with a note. True if any changed. */
 export function withoutFiles(input: any[]) {
   let changed = false;
   for (const item of input) {
-    if (item.type !== 'function_call_output' || !Array.isArray(item.output)) continue;
-    item.output = item.output.filter((part: any) => part.type === 'input_text').map((part: any) => part.text).join('\n') + '\n(Filens indhold kunne ikke sendes til modellen.)';
-    changed = true;
+    if (item.type === 'function_call_output' && Array.isArray(item.output)) {
+      item.output = item.output.filter((part: any) => part.type === 'input_text').map((part: any) => part.text).join('\n') + '\n(Filens indhold kunne ikke sendes til modellen.)';
+      changed = true;
+    } else if (item.role === 'user' && Array.isArray(item.content) && item.content.some(isFile)) {
+      const text = item.content.filter((part: any) => part.type === 'input_text' && !part.text.startsWith('(Eleven har vedhæftet')).map((part: any) => part.text).join('\n');
+      item.content = `${text}\n(Eleven vedhæftede et billede, men modellen kan ikke se billeder. Sig det til eleven.)`.trim();
+      changed = true;
+    }
   }
   return changed;
+}
+
+/** The student's question as a Responses user message: text, then the images they attached (data URLs). */
+export function userMessage(text: string, images: string[] = []) {
+  if (!images.length) return { role: 'user', content: text };
+  return {
+    role: 'user',
+    content: [
+      ...(text ? [{ type: 'input_text', text }] : []),
+      // Some models (Ollama's text-only ones) drop images without an error; told this, they say so instead of guessing.
+      { type: 'input_text', text: `(Eleven har vedhæftet ${images.length === 1 ? 'et billede' : `${images.length} billeder`}. Hvis du ikke kan se ${images.length === 1 ? 'det' : 'dem'}, så sig det til eleven, og gæt ikke på indholdet.)` },
+      ...images.map((url) => ({ type: 'input_image', image_url: url, detail: 'auto' })),
+    ],
+  };
 }
 
 /** History rebuilt from a saved conversation, which keeps only what was written. */
 export function inputFromTurns(turns: Turn[]) {
   const input: any[] = [];
   for (const turn of turns) {
-    if (turn.role === 'user') input.push({ role: 'user', content: turn.text });
+    if (turn.role === 'user') {
+      // Only small previews of attached images are saved; the model has to be told they're gone.
+      const note = turn.images?.length ? `(Eleven vedhæftede ${turn.images.length === 1 ? 'et billede' : `${turn.images.length} billeder`} her, som ikke længere er med i samtalen.)` : '';
+      input.push({ role: 'user', content: [turn.text, note].filter(Boolean).join('\n') });
+    }
     else
       for (const part of turn.parts || []) {
         if (part.type === 'text' && part.text) input.push({ role: 'assistant', content: part.text, ...(part.phase ? { phase: part.phase } : {}) });

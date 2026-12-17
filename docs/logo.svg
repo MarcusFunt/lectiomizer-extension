@@ -1,15 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#d43b40"/>
-      <stop offset="1" stop-color="#a91f25"/>
-    </linearGradient>
-  </defs>
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)"/>
-  <rect x="4.5" y="4.5" width="119" height="119" rx="27.5" fill="none" stroke="#fff" stroke-opacity=".14"/>
-  <g transform="translate(0 3)">
-    <path d="M36 34a8 8 0 0 1 16 0v46h40a8 8 0 0 1 0 16H44a8 8 0 0 1-8-8z" fill="#fff"/>
-    <rect x="62" y="26" width="30" height="30" rx="8" fill="#fff" fill-opacity=".92"/>
-    <rect x="62" y="61" width="30" height="11" rx="5.5" fill="#fff" fill-opacity=".45"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <title>Lectiomizer Blue Final</title>
+  <circle cx="80" cy="80" r="64" fill="#C5DCFF" stroke="#92B4EE" stroke-width="2.5"/>
+  <path fill="#2463D9" d="M44 36 L50 30 H77 V88 H115 V120 H44 Z"/>
+  <g fill="none" stroke="#E9F3FF" stroke-width="5.6" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M55.2 37 V109.3 H108"/>
+    <path d="M66.6 37 V97.9 H108"/>
   </g>
 </svg>

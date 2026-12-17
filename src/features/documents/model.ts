@@ -230,12 +230,14 @@ export function useDocument(id: string | null, folderId: string | null) {
     // (It is read again after each action and save.) A new document lives in Lectio's session until it is saved.
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+    retainForm: true,
     ...(id ? {} : { gcTime: 0 }),
   });
 }
 
 export function useFolderForm(id: string | null, parentId: string | null) {
   return useLectioPage(id ? folderEditPath(id) : parentId ? newFolderPath(parentId) : null, readFolderForm, {
+    retainForm: true,
     ...(id ? {} : { staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false }),
   });
 }

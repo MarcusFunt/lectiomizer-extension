@@ -1,0 +1,23 @@
+# Blue–teal design
+
+The shared theme is defined in `src/styles/app.css`. It applies to the extension and the phone app, including their light and dark appearances.
+
+## Colour and hierarchy
+
+- Blue marks primary actions, focus and selected navigation. Teal complements it in gradients, secondary information and progress feedback.
+- Cool surfaces separate the page, controls and cards. The overview's next-lesson panel uses a blue–teal background with a subject-colour edge.
+- Automatic subject colours use a stable blue–teal palette. Explicit subject colours remain respected in settings.
+- Success, warning, error and cancellation states retain their distinct colours and accompanying text.
+- Shared cards, page headings, controls and navigation establish consistent spacing and focus states.
+
+## Motion
+
+- Page entrances use a short opacity transition. Navigation and data requests start immediately.
+- Navigation indicators, buttons, segmented controls and dialogs provide feedback close to the interaction.
+- Skeletons use a limited transform-based sweep. The progress bar appears for sustained requests and stops animating when idle.
+- Reduced-motion preferences disable decorative animation. The progress indicator remains visible as a static bar.
+- Hover or keyboard focus may preload the JavaScript for a main page. The page still owns its data requests, and preloading is skipped when the browser reports a data-saving preference.
+
+## Verification
+
+Run the existing typecheck, unit tests and extension and mobile builds. Review the synthetic preview in both themes and on a narrow phone viewport. Check keyboard navigation and the operating system's reduced-motion setting.

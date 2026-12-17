@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { QueryClient, useMutation, useQuery, useQueryClient, type Query, type UseQueryOptions } from '@tanstack/react-query';
 import { NotLoggedInError, activate, getPage, postback, type PostbackOptions } from './client';
 import { pageUrl } from './paths';
@@ -67,13 +67,17 @@ export function useSchoolId(): string {
  * Fetch a Lectio page (path relative to /lectio/{school}/, or absolute URL) and
  * run a reader over it. The query key is the URL, so the same page is shared.
  */
-export function useLectioPage<T>(path: string | null, read: (doc: Document) => T, options?: Partial<UseQueryOptions<Loaded<T>>>) {
+export function useLectioPage<T>(path: string | null, read: (doc: Document) => T, options?: Partial<UseQueryOptions<Loaded<T>>> & { retainForm?: boolean }) {
   const school = useSchoolId();
   const url = path ? (/^https?:/.test(path) ? path : pageUrl(school, path)) : null;
-  return useQuery<Loaded<T>>({
+  const retained = useRef<Loaded<T> | undefined>(undefined);
+  const { retainForm, ...queryOptions } = options || {};
+  const query = useQuery<Loaded<T>>({
     queryKey: ['lectio', url, read.name],
     enabled: !!url,
     queryFn: async () => {
+      // A suspended editor owns its postback page until an action replaces it.
+      if (retainForm && retained.current?.url === url) return retained.current;
       const key = ['session', school];
       const verified = queryClient.getQueryState<string>(key);
       const owner = verified?.status === 'success' && verified.fetchStatus === 'idle' ? verified.data || null : null;
@@ -87,8 +91,15 @@ export function useLectioPage<T>(path: string | null, read: (doc: Document) => T
       if (owner && pageOwner === owner) void savePage(school, url!, doc, owner);
       return { doc, data, url: url! };
     },
-    ...options,
+    ...queryOptions,
   });
+  useLayoutEffect(() => {
+    if (retainForm && query.data?.url === url) retained.current = query.data;
+  }, [retainForm, query.data, url]);
+  if (retainForm && !query.data && retained.current?.url === url) {
+    return { ...query, data: retained.current, isPending: false as const };
+  }
+  return query;
 }
 
 /**
