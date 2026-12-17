@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Collapsible } from 'radix-ui';
+import { Collapsible, Dialog } from 'radix-ui';
 import { ChevronDown, ExternalLink, House, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, SunMoon, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { shortcut } from '@/lib/platform';
@@ -42,7 +42,7 @@ function NavItem({ to, label, icon: Icon, end, collapsed, onNavigate }: { to: st
     >
       {({ isActive }) => (
         <>
-          <Icon className={cn('size-[18px] shrink-0', isActive ? 'text-accent' : 'text-fg-subtle group-hover:text-secondary')} strokeWidth={isActive ? 2.2 : 1.9} />
+          <Icon className={cn('nav-icon size-[18px] shrink-0', isActive ? 'text-accent' : 'text-fg-subtle group-hover:text-secondary')} strokeWidth={isActive ? 2.2 : 1.9} />
           {!collapsed && <span className="truncate">{label}</span>}
         </>
       )}
@@ -176,11 +176,22 @@ export function Shell({ children }: { children?: ReactNode }) {
   const { settings, update } = useSettings();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const mainContent = useRef<HTMLElement>(null);
+  const navigatingFromMenu = useRef(false);
   const location = useLocation();
   const navigate = useNavigate();
   const collapsed = settings.sidebarCollapsed;
 
   useEffect(() => setMobileOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!mobileOpen || typeof matchMedia !== 'function') return;
+    const desktop = matchMedia('(min-width: 48rem)');
+    const closeOnDesktop = () => { if (desktop.matches) setMobileOpen(false); };
+    closeOnDesktop();
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, [mobileOpen]);
   useReloadOnTermChange();
   // Opening or reloading the app checks Lectio immediately when checkOnOpen is enabled (otherwise only if due).
   useEffect(() => {
@@ -188,6 +199,7 @@ export function Shell({ children }: { children?: ReactNode }) {
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (mobileOpen) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen((o) => !o);
@@ -199,7 +211,7 @@ export function Shell({ children }: { children?: ReactNode }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate]);
+  }, [navigate, mobileOpen]);
 
   return (
     <div className="flex min-h-dvh">
@@ -250,24 +262,38 @@ export function Shell({ children }: { children?: ReactNode }) {
       </aside>
 
       {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/30 animate-fade" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-surface-2 bg-linear-to-b from-accent-soft/35 to-surface-2 shadow-pop animate-[slide-in-left_300ms_var(--ease-drawer)] motion-reduce:animate-fade">
-            <div className="flex h-14 items-center justify-between px-4">
+      <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="mobile-nav-overlay fixed inset-0 z-40 bg-black/30 md:hidden" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const trigger = menuButton.current;
+              const target = navigatingFromMenu.current || !trigger?.getClientRects().length ? mainContent.current : trigger;
+              navigatingFromMenu.current = false;
+              target?.focus({ preventScroll: true });
+            }}
+            className="mobile-nav-panel fixed inset-y-0 left-0 z-50 flex w-[264px] max-w-[90vw] flex-col bg-surface-2 bg-linear-to-b from-accent-soft/35 to-surface-2 shadow-pop outline-none md:hidden"
+          >
+            <Dialog.Title className="sr-only">Hovedmenu</Dialog.Title>
+            <div className="flex h-14 shrink-0 items-center justify-between px-4">
               <Logo />
-              <Button variant="ghost" size="icon-sm" aria-label="Luk menu" onClick={() => setMobileOpen(false)}>
-                <X />
-              </Button>
+              <Dialog.Close asChild>
+                <Button variant="ghost" size="icon-sm" aria-label="Luk menu"><X /></Button>
+              </Dialog.Close>
             </div>
-            <SidebarContent collapsed={false} onNavigate={() => setMobileOpen(false)} />
-          </aside>
-        </div>
-      )}
+            <SidebarContent collapsed={false} onNavigate={() => {
+              navigatingFromMenu.current = true;
+              setMobileOpen(false);
+            }} />
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-bg/80 px-4 backdrop-blur-md after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-linear-to-r after:from-accent/70 after:via-secondary/60 after:to-transparent md:hidden">
-          <Button variant="ghost" size="icon" aria-label="Åbn menu" data-tour="nav" onClick={() => setMobileOpen(true)}>
+          <Button ref={menuButton} variant="ghost" size="icon" aria-label="Åbn menu" aria-haspopup="dialog" aria-expanded={mobileOpen} data-tour="nav" onClick={() => setMobileOpen(true)}>
             <Menu />
           </Button>
           <Logo />
@@ -277,7 +303,7 @@ export function Shell({ children }: { children?: ReactNode }) {
           </Button>
           <NotificationBell collapsed />
         </header>
-        <main className="flex-1">
+        <main ref={mainContent} tabIndex={-1} className="flex-1 outline-none">
           <OfflineBanner />
           <PastTermBanner />
           {children ?? <Outlet />}

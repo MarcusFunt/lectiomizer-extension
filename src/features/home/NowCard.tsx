@@ -54,7 +54,7 @@ export function NowCard({ current, now }: { current: { lesson: FlatLesson; runni
               {lesson.homework && <Badge tone="info"><BookOpen /> Lektier</Badge>}
               {lesson.note && <Badge tone="neutral"><StickyNote /> Note</Badge>}
             </div>
-            <h2 className="truncate text-[26px] leading-tight font-semibold tracking-[-0.025em] text-fg sm:text-[30px]">{name}</h2>
+            <h2 key={t.start.getTime()} className="view-enter truncate text-[26px] leading-tight font-semibold tracking-[-0.025em] text-fg sm:text-[30px]">{name}</h2>
             {sub && <p className="mt-0.5 truncate text-[13.5px] text-fg-muted">{sub}</p>}
           </div>
           <div className="shrink-0 text-right">

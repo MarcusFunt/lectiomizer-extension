@@ -40,7 +40,7 @@ export function WebBars({ tabs, selected, title, canGoBack, actions, tabBar, top
             ) : (
               <span className="w-3" />
             )}
-            <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold tracking-[-0.02em] text-fg">{title}</h1>
+            <h1 key={title} className="view-enter min-w-0 flex-1 truncate text-[17px] font-semibold tracking-[-0.02em] text-fg">{title}</h1>
             {actions.map((action) => {
               const Icon = ACTION_ICONS[action.icon];
               return (
@@ -70,13 +70,13 @@ export function WebBars({ tabs, selected, title, canGoBack, actions, tabBar, top
                     if (!active) platformHost()?.haptic('selection');
                     onTab(tab.id);
                   }}
-                  className="group flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px]"
+                  className="mobile-tab group flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px]"
                 >
-                  <span className="relative transition-transform duration-150 group-active:scale-90">
-                    <Icon className={cn('size-[23px]', active ? 'text-accent' : 'text-fg-subtle')} strokeWidth={active ? 2.2 : 1.9} />
+                  <span className="mobile-tab-icon relative transition-transform duration-150 group-active:scale-90">
+                    <Icon className={cn('size-[23px] transition-colors', active ? 'text-accent' : 'text-fg-subtle')} strokeWidth={active ? 2.2 : 1.9} />
                     {tab.badge && <Badge className="absolute -top-2.5 left-[17px]">{tab.badge}</Badge>}
                   </span>
-                  <span className={cn('max-w-full truncate px-1 text-[10.5px] leading-none', active ? 'font-semibold text-fg' : 'font-medium text-fg-muted')}>{tab.title}</span>
+                  <span className={cn('max-w-full truncate px-1 text-[10.5px] leading-none transition-colors', active ? 'font-semibold text-fg' : 'font-medium text-fg-muted')}>{tab.title}</span>
                 </button>
               );
             })}
@@ -124,7 +124,7 @@ export function PageTitle({ title, canGoBack, actions, heading, onBack }: Pick<B
       ) : (
         <span className="w-2.5" />
       )}
-      {heading && <h1 className={cn('min-w-0 flex-1 truncate font-bold tracking-[-0.03em] text-fg', canGoBack ? 'text-[22px]' : 'text-[28px]')}>{title}</h1>}
+      {heading && <h1 key={title} className={cn('view-enter min-w-0 flex-1 truncate font-bold tracking-[-0.03em] text-fg', canGoBack ? 'text-[22px]' : 'text-[28px]')}>{title}</h1>}
       {heading &&
         actions.map((action) => {
           const Icon = ACTION_ICONS[action.icon];

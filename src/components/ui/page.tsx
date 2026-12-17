@@ -25,7 +25,7 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
     <header data-tour="header" className={cn('flex flex-wrap justify-between', inBar ? 'items-center' : 'items-end', isMobile ? 'mb-4 gap-3' : 'mb-6 gap-4')}>
       <div className="min-w-0">
         {eyebrow && <div className="mb-1.5 flex items-center gap-2 text-[12.5px] font-medium text-fg-muted"><span aria-hidden className="h-1 w-5 rounded-full bg-linear-to-r from-accent to-secondary" />{eyebrow}</div>}
-        {!inBar && <h1 className={cn('font-semibold tracking-[-0.025em] text-fg', isMobile ? 'text-[22px]' : 'text-[26px]', 'leading-tight')}>{title}</h1>}
+        {!inBar && <h1 className={cn('view-enter font-semibold tracking-[-0.025em] text-fg', isMobile ? 'text-[22px]' : 'text-[26px]', 'leading-tight')}>{title}</h1>}
         {description && <p className={cn('text-[14px] text-fg-muted', !inBar && 'mt-1')}>{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

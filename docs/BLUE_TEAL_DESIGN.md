@@ -12,8 +12,9 @@ The shared theme is defined in `src/styles/app.css`. It applies to the extension
 
 ## Motion
 
-- Page entrances use a short opacity transition. Navigation and data requests start immediately.
-- Navigation indicators, buttons, segmented controls and dialogs provide feedback close to the interaction.
+- Page entrances use a short opacity transition. Headings and the changed desktop schedule view settle over a few pixels. Navigation and data requests start immediately.
+- Navigation indicators, message selection, buttons, segmented controls and dialogs provide feedback close to the interaction. The mobile menu slides in and out from its screen edge, with keyboard focus contained in the menu while it is open.
+- Popovers move a short distance from their anchor. The web phone bar highlights the selected tab without moving its label or changing its tap target.
 - Skeletons use a limited transform-based sweep. The progress bar appears for sustained requests and stops animating when idle.
 - Reduced-motion preferences disable decorative animation. The progress indicator remains visible as a static bar.
 - Hover or keyboard focus may preload the JavaScript for a main page. The page still owns its data requests, and preloading is skipped when the browser reports a data-saving preference.

@@ -143,7 +143,7 @@ function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; 
         onClick={onOpen}
         aria-current={active ? 'true' : undefined}
         className={cn(
-          'group relative flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors mobile:py-3 mobile:active:bg-surface-2',
+          'message-selection group relative flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors mobile:py-3 mobile:active:bg-surface-2',
           active ? 'bg-accent-soft/70 ring-1 ring-accent/20' : 'hover:bg-surface-2',
         )}
       >
