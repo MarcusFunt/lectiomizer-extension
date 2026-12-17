@@ -95,6 +95,7 @@ export default function WrappedPage() {
           empty={empty}
           canStart={canStart}
           onRetry={schedule.retry}
+          onRefresh={schedule.refresh}
           onStart={() => setStarted(true)}
         />
       ),
@@ -104,7 +105,7 @@ export default function WrappedPage() {
       onReplay: () => setRun((r) => r + 1),
       onClose: close,
     });
-  }, [started, data, year, period, schedule.done, schedule.weeks.length, schedule.failed, schedule.retry, empty, canStart, close]);
+  }, [started, data, year, period, schedule.done, schedule.weeks.length, schedule.failed, schedule.retry, schedule.refresh, empty, canStart, close]);
 
   return <Story key={`${run}-${started}`} slides={slides} onClose={close} label={`Lectio Wrapped ${termLabel(year)}`} />;
 }
@@ -118,6 +119,7 @@ function Intro(props: {
   empty: boolean;
   canStart: boolean;
   onRetry: () => void;
+  onRefresh: () => void;
   onStart: () => void;
 }) {
   const { year, period, done, total, failed, empty, canStart } = props;
@@ -169,6 +171,11 @@ function Intro(props: {
               {done} af {total} uger. Færdige uger huskes, så det går hurtigere næste gang.
             </p>
           </div>
+        )}
+        {(failed > 0 || empty || canStart) && (
+          <button type="button" onClick={props.onRefresh} className="flex items-center gap-2 text-[13px] font-semibold underline underline-offset-4 opacity-85 [&_svg]:size-4">
+            <RotateCcw /> Opdater skema
+          </button>
         )}
       </Rise>
     </div>

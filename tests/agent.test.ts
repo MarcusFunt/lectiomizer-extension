@@ -211,7 +211,7 @@ describe('a chat turn', () => {
       { type: 'function_call_output', call_id: 'c1', output: toolOutput({ ok: true, text: 'Dokument: a.pdf', label: '', files: [{ kind: 'file', name: 'a.pdf', mime: 'application/pdf', data: 'AA==' }] }) },
     ];
     expect(input[2].output[1]).toEqual({ type: 'input_file', filename: 'a.pdf', file_data: 'data:application/pdf;base64,AA==' });
-    const { stream } = script([new ChatGPTError('nej', { kind: 'unsupported', status: 400 }), message('m1', 'Filen kunne ikke læses.')]);
+    const { stream } = script([new ChatGPTError('File input is not supported', { kind: 'unsupported', status: 400, param: 'input_file' }), message('m1', 'Filen kunne ikke læses.')]);
     const parts = await runTurn({ input, stream, runTool: async () => ({ ok: true, text: '', label: '' }) });
     expect((parts.at(-1) as any).text).toBe('Filen kunne ikke læses.');
     expect(input[2].output).toMatch(/Dokument: a\.pdf\n\(Filens indhold kunne ikke sendes til modellen\.\)/);

@@ -223,7 +223,7 @@ function SentImage({ thumb, saved, single }: { thumb: string; saved?: string; si
 
 // ------------------------------------------------------------------ page
 
-function Composer({ onSend, onStop, onNotice, running, disabled, canAttach = true }: { onSend: (text: string, images: Attachment[]) => Promise<boolean>; onStop: () => void; onNotice: (message: string) => void; running: boolean; disabled?: boolean; canAttach?: boolean }) {
+export function Composer({ onSend, onStop, onNotice, running, disabled, canAttach = true }: { onSend: (text: string, images: Attachment[]) => Promise<boolean>; onStop: () => void; onNotice: (message: string) => void; running: boolean; disabled?: boolean; canAttach?: boolean }) {
   const [draft, setDraft] = useState('');
   const [images, setImages] = useState<Attachment[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -258,8 +258,9 @@ function Composer({ onSend, onStop, onNotice, running, disabled, canAttach = tru
     sending.current = true;
     try {
       if (await onSend(text, images)) {
-        setDraft('');
-        setImages([]);
+        // Keep anything typed or attached while the previous draft was saving.
+        setDraft(current => current === draft ? '' : current);
+        setImages(current => current.filter(image => !images.includes(image)));
       }
     } finally {
       sending.current = false;
@@ -614,6 +615,11 @@ export default function ChatPage() {
                 ),
               )}
               {job && <Assistant turn={{ role: 'assistant', parts: job.parts }} base={base} status={job.status} />}
+              {!job && turns.at(-1)?.role === 'user' && (
+                <button type="button" onClick={onRetry} className="text-[13px] font-semibold text-accent underline underline-offset-4">
+                  Prøv at få svar igen
+                </button>
+              )}
               <ImageViewer images={viewing?.images || []} index={viewing?.index ?? null} onIndexChange={(index) => setViewing((v) => (v && index !== null ? { ...v, index } : null))} />
             </div>
           )}

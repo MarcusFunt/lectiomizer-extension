@@ -31,9 +31,9 @@ export const slim = (l: RawLesson): SlimLesson => ({
 });
 
 /** Lessons that really fall in the given week (Lectio answers weeks outside the school year with another week). */
-export function inWeek(lessons: RawLesson[], ref: WeekRef): RawLesson[] {
-  const from = mondayOf(ref).getTime();
-  const to = addDays(mondayOf(ref), 7).getTime();
+export function inWeek(lessons: RawLesson[], ref: WeekRef, schoolYear?: number): RawLesson[] {
+  const from = Math.max(mondayOf(ref).getTime(), schoolYear === undefined ? -Infinity : new Date(schoolYear, 7, 1).getTime());
+  const to = Math.min(addDays(mondayOf(ref), 7).getTime(), schoolYear === undefined ? Infinity : new Date(schoolYear + 1, 7, 1).getTime());
   return lessons.filter((l) => {
     const t = new Date(l.start).getTime();
     return t >= from && t < to;
@@ -49,7 +49,7 @@ export function schoolYearWeeks(year: number, now = new Date()): WeekRef[] {
   return out;
 }
 
-/** A week is finished (its lessons won't change any more) when it ended before `now`. */
+/** A week is finished when it ended before `now`. Lectio can still correct it later. */
 export const weekFinished = (ref: WeekRef, now = new Date()) => addDays(mondayOf(ref), 7).getTime() <= now.getTime();
 
 function top(counts: Map<string, number>): { key: string; count: number } | null {
@@ -363,12 +363,12 @@ export interface MessageStats {
   threads: number;
   /** Of those, started by someone else (null when we can't tell who the student is). */
   received: number | null;
-  /** Threads the student started. */
+  /** Threads started by the student with activity in the school year. */
   started: number;
   unread: number;
   attachments: number;
   /** Different people who started a thread with the student. */
-  senders: number;
+  senders: number | null;
   /** Who started the most threads with the student. */
   topSender: { name: string; count: number } | null;
   /** The month with the most threads. */
@@ -415,20 +415,25 @@ export function messageStats(inbox: MessageRowLite[], own: MessageRowLite[], yea
   const to = new Date(year + 1, 7, 1).getTime();
   const inYear = (r: MessageRowLite) => {
     const d = parseListDate(r.changed, now);
-    return !d || (d.getTime() >= from && d.getTime() < to);
+    return !!d && d.getTime() >= from && d.getTime() < to;
   };
   const threads = inbox.filter(inYear);
   const mine = own.filter(inYear);
   const starters = new Map<string, number>();
-  for (const r of own) if (r.starter || r.sender) bump(starters, personKey(r.starter || r.sender));
+  for (const r of own) {
+    const key = personKey(r.starter);
+    if (key) bump(starters, key);
+  }
   const me = top(starters)?.key ?? null;
   const senders = new Map<string, number>();
   const display = new Map<string, string>();
   let received = 0;
+  let completeStarters = true;
   const perMonth = new Map<string, number>();
   for (const r of threads) {
-    const who = r.starter || r.sender;
+    const who = r.starter;
     const key = personKey(who);
+    if (!key) completeStarters = false;
     if (me && key !== me && key) {
       received++;
       bump(senders, key);
@@ -441,12 +446,12 @@ export function messageStats(inbox: MessageRowLite[], own: MessageRowLite[], yea
   const month = top(perMonth);
   return {
     threads: threads.length,
-    received: me ? received : null,
+    received: me && completeStarters ? received : null,
     started: mine.length,
     unread: threads.filter((r) => r.unread).length,
     attachments: threads.filter((r) => r.attachment).length,
-    senders: senders.size,
-    topSender: sender ? { name: display.get(sender.key) || sender.key, count: sender.count } : null,
+    senders: me && completeStarters ? senders.size : null,
+    topSender: me && completeStarters && sender ? { name: display.get(sender.key) || sender.key, count: sender.count } : null,
     busiestMonth: month ? { year: +month.key.slice(0, 4), month: +month.key.slice(5), count: month.count } : null,
   };
 }

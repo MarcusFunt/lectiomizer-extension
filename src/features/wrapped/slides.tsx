@@ -218,11 +218,11 @@ export function buildSlides(data: WrappedData, actions: { onReplay: () => void; 
         <Icon><Mail /></Icon>
         <Eyebrow delay={150}>Din indbakke fik travlt med</Eyebrow>
         <Count value={m.threads} max={32} />
-        <Eyebrow delay={600}>{m.threads === 1 ? 'beskedtråd' : 'beskedtråde'} i år.</Eyebrow>
+        <Eyebrow delay={600}>{m.threads === 1 ? 'beskedtråd med aktivitet' : 'beskedtråde med aktivitet'} i år.</Eyebrow>
         <Body>
-          {m.received !== null && <>{plural(m.received, 'tråd', 'tråde')} startet af andre, {fmtNumber(m.started)} startet af dig. </>}
-          {m.topSender && m.topSender.count >= 2 && <>{m.topSender.name} skrev oftest til dig ({m.topSender.count} gange). </>}
-          {m.busiestMonth && m.busiestMonth.count >= 3 && <>Flest beskeder kom i {monthLong(m.busiestMonth.year, m.busiestMonth.month)}. </>}
+          {m.received !== null && <>{plural(m.received, 'tråd', 'tråde')} startet af andre, {fmtNumber(m.started)} startet af dig med aktivitet i år. </>}
+          {m.topSender && m.topSender.count >= 2 && <>{m.topSender.name} startede flest tråde med dig ({m.topSender.count}). </>}
+          {m.busiestMonth && m.busiestMonth.count >= 3 && <>Flest tråde blev senest ændret i {monthLong(m.busiestMonth.year, m.busiestMonth.month)}. </>}
           {m.unread > 0 ? <>Og {plural(m.unread, 'tråd', 'tråde')} ligger stadig ulæst …</> : <>Og du har læst dem alle. Respekt.</>}
         </Body>
       </Center>,

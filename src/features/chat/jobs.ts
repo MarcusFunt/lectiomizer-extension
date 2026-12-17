@@ -3,7 +3,7 @@
 // tools run right here in the app page: it has the Lectio session and a DOM,
 // so unlike v1 no Lectio tab has to be open.
 import { useSyncExternalStore } from 'react';
-import { freeImageSpace, loadConversations, modelOf, saveConversation, saveImages, type ChatAccount, type ChatMode, type Conversation, type Part, type Turn } from '@/lib/agent/account';
+import { freeImageSpace, loadConversations, modelOf, updateConversation, saveImages, type ChatAccount, type ChatMode, type Conversation, type Part, type Turn } from '@/lib/agent/account';
 import { RESPONSES_TOOLS, failedReply, inputFromTurns, instructions, responses, runTurn, savedParts, userMessage, type GetToken } from '@/lib/agent/agent';
 import { completions, type GetKey } from '@/lib/agent/completions';
 import { freshLectioOwner } from '@/lib/lectio/client';
@@ -13,7 +13,7 @@ import { BOOK_SPECS, bookAssistantEnabled } from '@/lib/agent/tool-specs.js';
 import { runBookTool } from '@/lib/agent/books';
 import { createLectioTools } from '@/lib/agent/tools';
 import { send } from '@/lib/sync/hooks';
-import { removeItems } from '@/lib/storage';
+import { isStorageQuotaError, removeItems } from '@/lib/storage';
 import type { Attachment } from './images';
 
 export interface Job {
@@ -55,7 +55,7 @@ const getToken: GetToken = (force) => send({ type: 'chat:token', force });
 // The key stays in the background's storage; it comes over for each request.
 const getKey: GetKey = () => send({ type: 'chat:key' });
 
-async function run(id: string, input: any[], context: Context) {
+async function run(id: string, input: any[], context: Context, expected: Conversation) {
   const job: Job = { parts: [], status: 'Tænker…', controller: new AbortController() };
   jobs.set(id, job);
   emit();
@@ -95,29 +95,35 @@ async function run(id: string, input: any[], context: Context) {
   }
   try {
     await assertCurrentLease(lease);
-  } catch {
-    // Drop transient history and in-flight output from a previous login.
+    const save = () => updateConversation(id, current =>
+      current && current.updated === expected.updated &&
+      current.turns.length === expected.turns.length && current.turns.at(-1)?.role === 'user'
+        ? { ...current, turns: [...current.turns, reply], updated: Date.now() }
+        : undefined);
+    // Retry after freeing display copies if storage is full.
+    let written;
+    try {
+      written = await save();
+    } catch (error) {
+      if (!isStorageQuotaError(error)) throw error;
+      await freeImageSpace(id);
+      try {
+        written = await save();
+      } catch (error) {
+        if (!isStorageQuotaError(error)) throw error;
+        await freeImageSpace(id, true);
+        written = await save();
+      }
+    }
+    if (!written) memory.delete(id);
+  } catch (error) {
+    // A changed login or failed write must never leave the job running.
     memory.delete(id);
+    console.warn('Lectiomizer: svaret kunne ikke gemmes', error);
+  } finally {
     jobs.delete(id);
     emit();
-    return;
   }
-  // Deleted while it ran: don't bring it back.
-  const latest = (await loadConversations()).find((c) => c.id === id);
-  if (latest) {
-    const save = () => saveConversation({ ...latest, turns: [...latest.turns, reply], updated: Date.now() });
-    // Storage full (Chrome's 10 MB): make room by dropping other conversations' big image copies, then try again.
-    await save().catch(async () => {
-      await freeImageSpace(id);
-      await save().catch(async () => {
-        await freeImageSpace(id, true);
-        await save().catch((error) => console.warn('Lectiomizer: svaret kunne ikke gemmes', error));
-      });
-    });
-  }
-  else memory.delete(id);
-  jobs.delete(id);
-  emit();
 }
 
 /** A new question (and any images with it): saved with the conversation at once, answered in the background of the app. */
@@ -127,6 +133,9 @@ export async function ask(id: string, question: string, context: Context, images
   starting.add(id);
   try {
     return await start(id, question, context, images);
+  } catch (error) {
+    console.warn('Lectiomizer: samtalen kunne ikke læses', error);
+    return 'Samtalen kunne ikke åbnes. Prøv igen, før du sender.';
   } finally {
     starting.delete(id);
   }
@@ -139,24 +148,39 @@ async function start(id: string, question: string, context: Context, images: Att
   const kept = memory.get(id);
   const input = [...(kept?.mode === context.mode ? kept.input : inputFromTurns(conversation.turns)), userMessage(question, images.map((i) => i.url))];
   const imageKeys = await saveImages(id, images.map((i) => i.view)).catch(() => images.map(() => ''));
-  const save = (keys: string[]) =>
-    saveConversation({ ...conversation, turns: [...conversation.turns, { role: 'user', text: question, ...(images.length ? { images: images.map((i) => i.thumb), imageKeys: keys } : {}) }], updated: Date.now() });
-  // Saved first: if storage is full, nothing of this question may linger in memory and be sent later.
-  // When it is full, other conversations' big image copies go first, then this one's.
+  const save = (keys: string[]) => updateConversation(id, current => {
+    if (saved ? !current || current.updated !== saved.updated || current.turns.length !== saved.turns.length : !!current) return undefined;
+    const latest = current ?? conversation;
+    if (latest.turns.at(-1)?.role === 'user') return undefined;
+    return { ...latest, turns: [...latest.turns, { role: 'user', text: question, ...(images.length ? { images: images.map(i => i.thumb), imageKeys: keys } : {}) }], updated: Date.now() };
+  });
+  let written: Conversation | undefined;
   try {
-    await save(imageKeys).catch(async () => {
+    try {
+      written = await save(imageKeys);
+    } catch (error) {
+      if (!isStorageQuotaError(error)) throw error;
       await freeImageSpace(id);
-      await save(imageKeys).catch(async () => {
+      try {
+        written = await save(imageKeys);
+      } catch (error) {
+        if (!isStorageQuotaError(error)) throw error;
         await freeImageSpace(id, true);
-        await save([]);
-      });
-    });
-  } catch {
+        written = await save([]);
+      }
+    }
+  } catch (error) {
     await removeItems(imageKeys.filter(Boolean)).catch(() => {});
-    return 'Samtalen kunne ikke gemmes. Slet nogle gamle samtaler, og prøv igen.';
+    return isStorageQuotaError(error)
+      ? 'Samtalen kunne ikke gemmes. Slet nogle gamle samtaler, og prøv igen.'
+      : 'Samtalen kunne ikke gemmes. Prøv igen, før du sender.';
+  }
+  if (!written) {
+    await removeItems(imageKeys.filter(Boolean)).catch(() => {});
+    return 'Samtalen blev ændret eller slettet. Åbn den igen, og prøv på ny.';
   }
   remember(id, input, context.mode);
-  run(id, input, context);
+  void run(id, input, context, written);
   return null;
 }
 
@@ -178,17 +202,31 @@ export function withImages(input: any[], turns: Turn[], remembered: any[] = []) 
 /** Answers the last question again, replacing an answer that failed. */
 export async function retryAnswer(id: string, context: Context): Promise<string | null> {
   if (jobs.has(id) || starting.has(id)) return 'Vent, til svaret er færdigt.';
-  const conversation = (await loadConversations()).find((c) => c.id === id);
-  if (!conversation) return 'Samtalen findes ikke længere.';
-  const last = conversation.turns.at(-1);
-  const turns = last?.role === 'assistant' && (last.error || last.stopped) ? conversation.turns.slice(0, -1) : conversation.turns;
-  if (turns.at(-1)?.role !== 'user') return 'Der er ikke noget spørgsmål at svare på.';
-  if (turns !== conversation.turns) await saveConversation({ ...conversation, turns, updated: Date.now() });
-  // The remembered history may hold the failed attempt; start from what was written.
-  const input = withImages(inputFromTurns(turns), turns, memory.get(id)?.input);
-  remember(id, input, context.mode);
-  run(id, input, context);
-  return null;
+  starting.add(id);
+  try {
+    const conversation = (await loadConversations()).find(c => c.id === id);
+    if (!conversation) return 'Samtalen findes ikke længere.';
+    const last = conversation.turns.at(-1);
+    const turns = last?.role === 'assistant' && (last.error || last.stopped) ? conversation.turns.slice(0, -1) : conversation.turns;
+    if (turns.at(-1)?.role !== 'user') return 'Der er ikke noget spørgsmål at svare på.';
+    let current = conversation;
+    if (turns !== conversation.turns) {
+      const updated = await updateConversation(id, latest =>
+        latest && latest.updated === conversation.updated && latest.turns.length === conversation.turns.length
+          ? { ...latest, turns, updated: Date.now() } : undefined);
+      if (!updated) return 'Samtalen blev ændret eller slettet. Åbn den igen, og prøv på ny.';
+      current = updated;
+    }
+    const input = withImages(inputFromTurns(turns), turns, memory.get(id)?.input);
+    remember(id, input, context.mode);
+    void run(id, input, context, current);
+    return null;
+  } catch (error) {
+    console.warn('Lectiomizer: samtalen kunne ikke genoptages', error);
+    return 'Samtalen kunne ikke genoptages. Prøv igen.';
+  } finally {
+    starting.delete(id);
+  }
 }
 
 export const stop = (id: string) => jobs.get(id)?.controller.abort();

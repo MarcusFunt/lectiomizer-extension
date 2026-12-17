@@ -30,12 +30,16 @@ These checks do not certify every security boundary. Keep optional integrations 
 - Calendar sharing: complete snapshots only, failure retention, same-snapshot deduplication, deletion and renewal; a failed remote deletion keeps revocation credentials and disables new uploads.
 - Messages and attachments, Assistant, iBog, and guest flows have separate synthetic tests. None of these tests validates a real deployment, publisher entitlement, school account, or public release.
 
+## Conversation and Wrapped regression tests
+
+The app suite covers overlapping conversation changes and deletion, recovery after a failed write, drafts edited during a send, image budget limits and quota classification. It also checks attachment fallback, unknown message dates and starters, school-year boundaries, cache expiry, and manual refresh. These tests use synthetic data.
+
 ## Documentation screenshots
 
 After installing root dependencies, run node scripts/capture-doc-screenshots.mjs with a Chromium browser installed. Set CHROME_BINARY if needed. The script starts two loopback-only synthetic previews on ports 5299 and 5298, uses a temporary browser profile and writes docs/screenshots/. It does not sign in to Lectio. The selected dates match the synthetic fixtures and are not a live-account test.
 
 ## Local verification, 17 December 2026
 
-On Windows with Node 24.15.0, the app typecheck and 1,023 tests passed, as did the server typecheck and 83 tests. The server, Chromium, Firefox and mobile web builds passed, along with the personal package checks. The deadline tests also passed with `TZ=America/Los_Angeles`. Packaged guest and submission smoke tests passed in Edge 159 with synthetic Lectio data.
+On Windows with Node 24.15.0, the app typecheck and 1,042 tests passed, as did the server typecheck and 83 tests. The server, Chromium, Firefox and mobile web builds passed, along with the personal package checks. The deadline tests also passed with `TZ=America/Los_Angeles`. Packaged guest and submission smoke tests passed in Edge 159 with synthetic Lectio data.
 
-This run used the installed dependencies after checking their dependency trees. It did not build native apps with platform SDKs, use a real school account, or validate a genuine submission. The GitHub workflow separately installs dependencies from the lockfiles and runs on Windows and Linux.
+This run used the installed dependencies. It did not build native apps with platform SDKs, use a real school account, or validate a genuine submission. The GitHub workflow separately installs dependencies from the lockfiles and runs on Windows and Linux.

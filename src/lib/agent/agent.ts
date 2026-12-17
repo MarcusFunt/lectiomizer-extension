@@ -213,6 +213,7 @@ export async function runTurn({
       if (filesRefused(error) && !retriedFiles && withoutFiles(input)) {
         retriedFiles = true;
         parts.length = mark;
+        parts.push({ type: 'notice', text: 'Billeder eller filer kunne ikke sendes til modellen. Svaret forsøges igen uden dem.' });
         round--;
         continue;
       }
@@ -257,12 +258,13 @@ export async function runTurn({
   return parts;
 }
 
-/**
- * The provider may have refused a file or image: a plain 400, or OpenRouter's
- * 404 "No endpoints found that support image input" for text-only models.
- */
-export const filesRefused = (error: any) =>
-  error?.kind === 'unsupported' || error?.status === 400 || (error?.status === 404 && /image|vision|modalit/i.test(`${error?.detail || ''} ${error?.message || ''}`));
+/** Only retry without attachments when the provider specifically identifies them. */
+export const filesRefused = (error: any) => {
+  const status = Number(error?.status || 0);
+  if (![400, 404, 415, 422].includes(status) && !(status === 0 && error?.kind === 'unsupported')) return false;
+  const detail = [error?.param, error?.code, error?.detail, error?.message].filter(Boolean).join(' ');
+  return /\b(?:input[_ -]?(?:image|file)|image(?:s|[_ -]?(?:url|input|data))?|files?|file[_ -]?(?:data|id)|vision|multimodal)\b/i.test(detail);
+};
 
 const isFile = (part: any) => part?.type === 'input_image' || part?.type === 'input_file';
 
@@ -270,12 +272,16 @@ const isFile = (part: any) => part?.type === 'input_image' || part?.type === 'in
 export function withoutFiles(input: any[]) {
   let changed = false;
   for (const item of input) {
-    if (item.type === 'function_call_output' && Array.isArray(item.output)) {
+    if (item.type === 'function_call_output' && Array.isArray(item.output) && item.output.some(isFile)) {
       item.output = item.output.filter((part: any) => part.type === 'input_text').map((part: any) => part.text).join('\n') + '\n(Filens indhold kunne ikke sendes til modellen.)';
       changed = true;
     } else if (item.role === 'user' && Array.isArray(item.content) && item.content.some(isFile)) {
       const text = item.content.filter((part: any) => part.type === 'input_text' && !part.text.startsWith('(Eleven har vedhæftet')).map((part: any) => part.text).join('\n');
-      item.content = `${text}\n(Eleven vedhæftede et billede, men modellen kan ikke se billeder. Sig det til eleven.)`.trim();
+      const hasImage = item.content.some((part: any) => part.type === 'input_image');
+      const note = hasImage
+        ? '(Eleven vedhæftede et billede, men modellen kan ikke se billeder. Sig det til eleven.)'
+        : '(Eleven vedhæftede en fil, men dens indhold kunne ikke sendes. Sig det til eleven.)';
+      item.content = `${text}\n${note}`.trim();
       changed = true;
     }
   }

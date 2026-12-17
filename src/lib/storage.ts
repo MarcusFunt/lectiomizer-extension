@@ -71,9 +71,8 @@ export async function setItem<T>(key: string, value: T): Promise<void> {
 async function rawSet<T>(key: string, value: T): Promise<void> {
   if (hasExt) return ext.storage.local.set({ [key]: value });
   if (backend) return backend.set(key, value);
-  try {
-    localStorage.setItem(`lx:${key}`, JSON.stringify(value));
-  } catch {}
+  // A failed write must reach the caller so it can preserve the draft.
+  localStorage.setItem(`lx:${key}`, JSON.stringify(value));
   queueMicrotask(() => {
     localListeners.get(key)?.forEach((cb) => cb(value));
   });
@@ -110,6 +109,12 @@ function rawOnItemChange<T>(key: string, cb: (value: T) => void): () => void {
   };
   ext.storage.onChanged.addListener(listener);
   return () => ext.storage.onChanged.removeListener(listener);
+}
+
+/** Only quota failures justify deleting cached copies to make room. */
+export function isStorageQuotaError(error: unknown): boolean {
+  const e = error as { name?: string; message?: string } | null;
+  return e?.name === 'QuotaExceededError' || /quota.{0,30}exceed|exceed.{0,30}quota|storage.{0,15}full/i.test(e?.message ?? '');
 }
 
 /** Forget stored values. */

@@ -10,6 +10,9 @@ serveren, refaktorering, tests).
 - Lectiomizer har fået blå og turkise farver og et nyt L-ikon.
 - Valg, paneler og indlæsning giver tydeligere visuel feedback.
 - Tekst i beskeder og feedback kan bevares under en midlertidig sessionskontrol.
+- Samtaler gemmes mere pålideligt, når flere faner er åbne. Tekst, du skriver under afsendelsen, bliver stående.
+- Du får besked, hvis et billede eller en fil må udelades fra et svar.
+- Du kan opdatere skemaet i Lectio Wrapped, og gamle uger bliver hentet igen efter en uge.
 
 De følgende afsnit er historiske upstream-noter. Dialogen i appen henter fortsat upstreams udgivelsesnoter fra GitHub.
 ## 2.4.6

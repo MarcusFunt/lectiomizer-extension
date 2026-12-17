@@ -3,6 +3,7 @@
 // not here: only the background reads them (session.ts, api-key.ts). Shared
 // by the background, the app and the settings page.
 import { extApi, getItem, isExtension, itemKeys, removeItems, setItem } from '../storage';
+import { withStorageLock } from '../storage-lock';
 
 export const USAGE_URL = 'https://chatgpt.com/settings/usage';
 /** Hosts the sign-in and the Responses API need, asked for when the student connects. */
@@ -179,28 +180,36 @@ const KEEP = 30;
 
 export const loadConversations = () => getItem<Conversation[]>(CONVERSATIONS_KEY, []);
 
-export async function saveConversation(conversation: Conversation) {
-  const list = (await loadConversations()).filter((c) => c.id !== conversation.id);
-  list.unshift(conversation);
-  await setItem(CONVERSATIONS_KEY, list.slice(0, KEEP));
-  await removeImages(list.slice(KEEP).map((c) => c.id));
+/** Read and change the latest list in one lock, including across extension tabs. */
+export function updateConversation(id: string, change: (current: Conversation | undefined) => Conversation | undefined) {
+  return withStorageLock('chat-conversations', async () => {
+    const list = await loadConversations();
+    const next = change(list.find(c => c.id === id));
+    if (!next) return undefined;
+    if (next.id !== id) throw new Error('Samtalens id kan ikke ændres.');
+    const ordered = [next, ...list.filter(c => c.id !== id)];
+    await setItem(CONVERSATIONS_KEY, ordered.slice(0, KEEP));
+    // The conversation is already saved if optional image cleanup fails.
+    await removeImages(ordered.slice(KEEP).map(c => c.id)).catch(error => console.warn('Lectiomizer: billeder kunne ikke ryddes', error));
+    return next;
+  });
 }
 
 export async function deleteConversation(id: string) {
-  await setItem(CONVERSATIONS_KEY, (await loadConversations()).filter((c) => c.id !== id));
-  await removeImages([id]);
+  await withStorageLock('chat-conversations', async () => {
+    await setItem(CONVERSATIONS_KEY, (await loadConversations()).filter(c => c.id !== id));
+    await removeImages([id]);
+  });
 }
 
 export async function deleteConversations() {
-  await setItem<Conversation[]>(CONVERSATIONS_KEY, []);
-  await removeItems(await itemKeys(IMAGE_PREFIX));
+  await withStorageLock('chat-conversations', async () => {
+    await setItem<Conversation[]>(CONVERSATIONS_KEY, []);
+    await withStorageLock('chat-images', async () => removeItems(await itemKeys(IMAGE_PREFIX)));
+  });
 }
 
-// Bigger copies of attached images, one storage key each, so the list of
-// conversations stays small. Only the newest are kept, within a byte budget:
-// Chrome gives an extension 10 MB in all, shared with the login, the offline
-// pages and the rest. Pruned ones fall back to the preview. A key carries its
-// time and size: chatImage:<conversation>:<time>-<n>-<bytes>.
+// Larger display copies are separate from the previews in the conversation.
 const IMAGE_PREFIX = 'chatImage:';
 const IMAGE_BUDGET = 3 * 1024 * 1024;
 const imageTime = (key: string) => Number(key.split(':')[2]?.split('-')[0]) || 0;
@@ -209,35 +218,48 @@ const ofConversation = (key: string, id: string) => key.startsWith(`${IMAGE_PREF
 
 async function removeImages(ids: string[]) {
   if (!ids.length) return;
-  const keys = await itemKeys(IMAGE_PREFIX);
-  await removeItems(keys.filter((k) => ids.some((id) => ofConversation(k, id))));
+  await withStorageLock('chat-images', async () => {
+    const keys = await itemKeys(IMAGE_PREFIX);
+    await removeItems(keys.filter(k => ids.some(id => ofConversation(k, id))));
+  });
 }
 
-/** Saves the images and returns a key for each, in order; '' for one that isn't saved (too big, or no room). */
-export async function saveImages(conversationId: string, images: string[]): Promise<string[]> {
-  const time = Date.now();
-  const keys = images.map((image, i) => (image.length <= IMAGE_BUDGET ? `${IMAGE_PREFIX}${conversationId}:${time}-${i}-${image.length}` : ''));
-  const saving = keys.filter(Boolean);
-  if (!saving.length) return keys;
-  // Newest first; keep what fits beside the new ones.
-  const old = (await itemKeys(IMAGE_PREFIX)).sort((a, b) => imageTime(b) - imageTime(a));
-  let room = IMAGE_BUDGET - saving.reduce((sum, key) => sum + imageBytes(key), 0);
-  await removeItems(old.filter((key) => (room -= imageBytes(key)) < 0));
-  try {
-    for (let i = 0; i < keys.length; i++) if (keys[i]) await setItem(keys[i], images[i]);
-    return keys;
-  } catch {
-    await removeItems(saving);
-    return images.map(() => '');
-  }
+/** Save as many copies as fit, preserving the position of missing copies. */
+export function saveImages(conversationId: string, images: string[]): Promise<string[]> {
+  return withStorageLock('chat-images', async () => {
+    const time = Date.now();
+    const nonce = Math.random().toString(36).slice(2);
+    let room = IMAGE_BUDGET;
+    const keys = images.map((image, i) => {
+      if (!image.length || image.length > room) return '';
+      room -= image.length;
+      return `${IMAGE_PREFIX}${conversationId}:${time}-${i}-${image.length}-${nonce}`;
+    });
+    const saving = keys.filter(Boolean);
+    if (!saving.length) return keys;
+    const old = (await itemKeys(IMAGE_PREFIX)).sort((a, b) => imageTime(b) - imageTime(a));
+    const remove: string[] = [];
+    for (const key of old) {
+      const size = imageBytes(key);
+      if (size <= room) room -= size;
+      else remove.push(key);
+    }
+    await removeItems(remove);
+    try {
+      for (let i = 0; i < keys.length; i++) if (keys[i]) await setItem(keys[i], images[i]);
+      return keys;
+    } catch {
+      await removeItems(saving);
+      return images.map(() => '');
+    }
+  });
 }
 
-/**
- * Storage is full: drops the big copies of other conversations, or with
- * `all`, this one's too (the previews in the conversation stay).
- */
-export async function freeImageSpace(keepId: string, all = false) {
-  await removeItems((await itemKeys(IMAGE_PREFIX)).filter((k) => all || !ofConversation(k, keepId)));
+/** Drop display copies when storage is full; previews stay in the conversation. */
+export function freeImageSpace(keepId: string, all = false) {
+  return withStorageLock('chat-images', async () => {
+    await removeItems((await itemKeys(IMAGE_PREFIX)).filter(k => all || !ofConversation(k, keepId)));
+  });
 }
 
 export const loadImage = (key: string) => getItem<string | null>(key, null);

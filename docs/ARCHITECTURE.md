@@ -31,6 +31,14 @@ The gate hides an already mounted view during a temporary recheck so its input c
 
 Actions use Lectio's forms. An individual file hand-in is confirmed only after a separate live read finds the exact document in the assignment history. An ambiguous final write is not automatically repeated. The warning is in memory for the current app instance. See [submission reliability](SUBMISSION_RELIABILITY.md) for limitations and the live pilot.
 
+## Conversation storage and Wrapped
+
+Conversation updates read and modify the latest stored list under a lock. A reply is saved only if the conversation still matches the question it answers. Larger image copies share a 3 MiB budget and fall back to previews when pruned. Conversation write retries clear image copies only for quota errors. Text typed while a previous draft is being saved remains in the composer.
+
+Web Locks coordinate extension pages when available. The fallback serializes work within one page, which covers the native shell and local previews. Browsers without Web Locks cannot coordinate separate pages through this fallback.
+
+Wrapped caches completed weeks for up to seven days. The intro also offers a manual refresh. Cache keys include the student and school, and unconfirmed owners do not get a persistent week cache. Message statistics use the last-change date and known thread starters, so they do not imply that every thread was created during the school year.
+
 ## Background and integrations
 
 Extension background checks compare snapshots and produce local notices. Chrome uses an offscreen document for DOM parsing; Firefox has a background page. The phone app checks while open. Calendar sync, hosted calendar links, ratings, the assistant, book services and Studienet have separate permissions or settings. The local MCP bridge exposes read-only tools to a paired client. Data destinations and caveats are listed in [PRIVACY.md](../PRIVACY.md).

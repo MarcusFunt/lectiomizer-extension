@@ -36,7 +36,7 @@ describe('retrying keeps attached images', () => {
 
 describe('saved image copies', () => {
   it('keep within a byte budget, newest first, and go with the conversation', async () => {
-    const { saveImages, loadImage, deleteConversation, saveConversation } = await import('@/lib/agent/account');
+    const { saveImages, loadImage, deleteConversation, updateConversation } = await import('@/lib/agent/account');
     const { itemKeys } = await import('@/lib/storage');
     const mb = 'x'.repeat(1024 * 1024);
     const [first] = await saveImages('a', [mb]);
@@ -51,7 +51,7 @@ describe('saved image copies', () => {
     expect(tooBig).toBe('');
     expect(await itemKeys('chatImage:')).toHaveLength(3);
     expect(await loadImage(first)).toBeNull();
-    await saveConversation({ id: 'b0', title: 't', created: 0, updated: 0, turns: [] });
+    await updateConversation('b0', () => ({ id: 'b0', title: 't', created: 0, updated: 0, turns: [] }));
     await deleteConversation('b0');
     expect((await itemKeys('chatImage:')).some((k) => k.startsWith('chatImage:b0:'))).toBe(false);
     expect(await itemKeys('chatImage:')).toHaveLength(2);
