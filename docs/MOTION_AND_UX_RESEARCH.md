@@ -113,6 +113,21 @@ The isolated rendering test uses the same three unequal segment labels in both r
 - **Medium priority** — Review repeated and optional animation for fatigue. Add user controls where a long automatic animation remains necessary. Keep privacy-sensitive data out of telemetry.
 - **Later** — Consider richer transitions only for tasks where a user test demonstrates improved orientation. A motion effect should have a clear static equivalent and a reduced-motion behavior.
 
+## December 17 motion refinement
+
+The next pass applies the earlier findings to shared controls and two high-use views.
+
+| Observation | Applied change | Limit |
+| --- | --- | --- |
+| Spatial continuity helps people track a change | The narrow-screen menu enters and exits at the screen edge. Popovers move a few pixels from their anchor. | The durations are design choices and have not been tested with students. |
+| Movement should explain the change | Headings settle briefly and the desktop schedule moves in the direction of the selected week. The selected message and web phone tab have a visible state indicator. | Lists do not animate each row, and background refreshes do not restart the view. |
+| Feedback should be immediate | Navigation, focus and data fetching are not held until an animation ends. Empty-state icons settle once. | Motion does not reduce Lectio response time. |
+| Motion must remain optional | Reduced-motion settings remove the new movement. The menu supports Escape and restores focus on dismissal. | Screen-reader and native-device testing remain separate. |
+
+The schedule view is keyed by week, so ordinary updates within a week do not replay its entrance. Editors are left mounted and their text is unaffected. The shared styles use the existing blue–teal tokens and preserve semantic status colours.
+
+Synthetic browser checks cover menu focus, narrow and desktop layouts, theme changes and reduced motion. A controlled student study is still needed to establish whether the changes improve perceived wait or task completion.
+
 ## Sources
 
 1. Jakob Nielsen, [Response Times: The 3 Important Limits](https://www.nngroup.com/articles/response-times-3-important-limits/), 1993. Practitioner heuristic based on earlier research.

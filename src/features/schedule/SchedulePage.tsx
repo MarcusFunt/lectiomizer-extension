@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen, CalendarPlus, CalendarX2, ChevronDown, ChevronLeft, ChevronRight, Clock, Columns2, ExternalLink, Loader2, Lock, StickyNote, X } from 'lucide-react';
@@ -32,6 +32,16 @@ import './print.css';
 
 const read = readSchedule as (doc: Document) => RawLesson[];
 const NONE: string[] = [];
+
+/** Keep the entrance direction stable for the lifetime of this week's view. */
+function WeekTransition({ direction, children, className }: { direction: number; children: ReactNode; className?: string }) {
+  const [entry] = useState(direction);
+  return (
+    <div data-direction={entry > 0 ? 'forward' : entry < 0 ? 'back' : 'initial'} className={cn('week-enter', className)}>
+      {children}
+    </div>
+  );
+}
 /** The phone keeps day notes in a sheet: the week grid (on an unfolded phone) shows none. */
 const NOTES_OFF: NotesControl = { mode: 'hidden', set: () => {} };
 /** Warm the cache for neighbouring weeks (same key shape as useLectioPage). */
@@ -158,6 +168,13 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
   // The week's Thursday decides its school year (as for ISO weeks).
   const weekYear = schoolYearOf(addDays(mondayOf(shown), 3));
   const outsideTerm = !!term && !inSchoolYear(term.year, addDays(mondayOf(shown), 3));
+  const lastVisibleWeek = useRef<number | null>(null);
+  const weekStart = mondayOf(shown).getTime();
+  const weekVisible = !error && !isPending;
+  const direction = lastVisibleWeek.current === null ? 0 : Math.sign(weekStart - lastVisibleWeek.current);
+  useLayoutEffect(() => {
+    if (weekVisible) lastVisibleWeek.current = weekStart;
+  }, [weekVisible, weekStart]);
   const switcher = useSwitchTerm();
 
   useEffect(() => {
@@ -396,6 +413,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
           </div>
         </>
       ) : inWeek.length === 0 && outsideTerm ? (
+        <WeekTransition key={weekParam(shown)} direction={direction}>
         <Card>
           <EmptyState
             icon={<CalendarX2 />}
@@ -415,8 +433,10 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
             }
           />
         </Card>
+        </WeekTransition>
       ) : inWeek.length === 0 && !isMobile ? (
         // The phone shows the empty days instead, so swiping on to other weeks still works.
+        <WeekTransition key={weekParam(shown)} direction={direction}>
         <Card>
           <EmptyState
             icon={<CalendarX2 />}
@@ -443,6 +463,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
             }
           />
         </Card>
+        </WeekTransition>
       ) : (
         <>
           <div className={cn('mb-4 flex flex-wrap items-center gap-x-2 gap-y-2', isMobile && 'hidden')}>
@@ -474,9 +495,9 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
           </div>
           {/* The week grid needs about 600px: the browser from md up, and a foldable's inner screen.
               Both views stay mounted, so folding keeps the picked day and the week. */}
-          <div className="lx-print-grid content-reveal hidden md:block mobile:fold:block">
+          <WeekTransition key={weekParam(shown)} direction={direction} className="lx-print-grid hidden md:block mobile:fold:block">
             <WeekGrid days={days} now={now} compareName={comparing ? compare.name : undefined} notes={isMobile ? NOTES_OFF : notesMode} />
-          </div>
+          </WeekTransition>
           <div className="lx-print-agenda content-reveal md:hidden mobile:fold:hidden">
             <SwipeDays
               days={days}

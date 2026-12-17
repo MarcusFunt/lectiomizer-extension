@@ -9,6 +9,7 @@ serveren, refaktorering, tests).
 
 - Lectiomizer har fået blå og turkise farver og et nyt L-ikon.
 - Valg, paneler og indlæsning giver tydeligere visuel feedback.
+- Menuer, ugevisning og valgte beskeder har roligere overgange. Mobilmenuen kan også lukkes med Escape.
 - Tekst i beskeder og feedback kan bevares under en midlertidig sessionskontrol.
 - Samtaler gemmes mere pålideligt, når flere faner er åbne. Tekst, du skriver under afsendelsen, bliver stående.
 - Du får besked, hvis et billede eller en fil må udelades fra et svar.

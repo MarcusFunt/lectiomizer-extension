@@ -53,3 +53,4 @@ jobs:
         run: |
           node scripts/smoke-guest-chromium.mjs
           node scripts/smoke-submission-chromium.mjs
+          node scripts/smoke-motion.mjs

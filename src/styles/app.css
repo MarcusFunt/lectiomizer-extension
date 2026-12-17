@@ -87,14 +87,17 @@ html.mobile {
 
   --animate-in: fade-in var(--motion-normal) var(--ease-out);
   --animate-fade: fade 180ms var(--ease-out);
-  --animate-pop: pop-in 200ms var(--ease-out);
+  --animate-pop: pop-in var(--motion-normal) var(--ease-out);
   --animate-shimmer: shimmer 1.6s linear 2;
   /* Activity icons accompany text or a pending state. */
   --animate-spin: spin 0.75s linear infinite;
 
   @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes pop-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translate(var(--pop-x, 0px), var(--pop-y, 4px)) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
   @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 }
 
@@ -153,16 +156,30 @@ html.dark[data-accent] {
    play on the way out: quicker than the entrance, since the system is answering, not presenting.
    Unlayered, so they beat the animate-* utilities. */
 @keyframes fade-out { to { opacity: 0; } }
-@keyframes pop-out { to { opacity: 0; transform: scale(0.97); } }
+@keyframes pop-out {
+  to { opacity: 0; transform: translate(var(--pop-x, 0px), var(--pop-y, 4px)) scale(0.985); }
+}
 @keyframes slide-in-right { from { transform: translateX(100%); } }
 @keyframes slide-out-right { to { transform: translateX(100%); } }
 @keyframes slide-in-left { from { transform: translateX(-100%); } }
+@keyframes slide-out-left { to { transform: translateX(-100%); } }
+
+/* The mobile menu remains mounted through its exit and follows the screen edge. */
+.mobile-nav-panel[data-state='open'] { animation: slide-in-left var(--motion-panel) var(--ease-drawer); }
+.mobile-nav-panel[data-state='closed'] { animation: slide-out-left var(--motion-normal) var(--ease-drawer) forwards; }
+.mobile-nav-overlay[data-state='open'] { animation: fade 200ms var(--ease-out); }
+.mobile-nav-overlay[data-state='closed'] { animation: fade-out var(--motion-fast) var(--ease-out) forwards; }
 /* The bottom sheet (src/components/ui/sheet.tsx): in from below the screen edge, out from wherever a drag left it. */
 @keyframes sheet-up { from { transform: translateY(calc(100% + 1rem)); } }
 @keyframes sheet-down { to { transform: translateY(calc(100% + 1rem + var(--chrome-bottom))); } }
 /* A homework tick being set (src/features/homework/parts.tsx). */
 @keyframes check-pop { 40% { transform: scale(1.18); } }
-.animate-pop[data-state='closed'] { animation: pop-out 140ms var(--ease-out) forwards; }
+.animate-pop { --pop-x: 0px; --pop-y: 4px; }
+.animate-pop[data-side='top'] { --pop-y: 4px; }
+.animate-pop[data-side='bottom'] { --pop-y: -4px; }
+.animate-pop[data-side='left'] { --pop-x: 4px; --pop-y: 0px; }
+.animate-pop[data-side='right'] { --pop-x: -4px; --pop-y: 0px; }
+.animate-pop[data-state='closed'] { animation: pop-out var(--motion-fast) var(--ease-out) forwards; }
 .animate-in[data-state='closed'], .animate-fade[data-state='closed'] { animation: fade-out 140ms var(--ease-out) forwards; }
 /* Popovers and menus grow out of the button that opened them, not from their own centre. */
 [data-radix-popper-content-wrapper] > * { transform-origin: var(--radix-popper-transform-origin); }
@@ -322,10 +339,31 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
 
 /* Shared feedback uses opacity and transforms, so navigation never waits for motion. */
 @keyframes page-enter {
-  from { opacity: 0.86; }
+  from { opacity: 0.92; }
   to { opacity: 1; }
 }
 .page-enter { animation: page-enter var(--motion-normal) var(--ease-out); }
+
+/* Small cues belong to the heading or the changed view, never every row in a list. */
+@keyframes view-enter {
+  from { opacity: 0.85; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+.view-enter { animation: view-enter 200ms var(--ease-out); }
+
+/* The desktop week arrives from the direction the student navigated. */
+.week-enter { animation: week-enter 200ms var(--ease-out); }
+.week-enter[data-direction='forward'] { --week-x: 8px; }
+.week-enter[data-direction='back'] { --week-x: -8px; }
+@keyframes week-enter {
+  from { opacity: 0.88; transform: translateX(var(--week-x, 0px)) translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes state-enter {
+  from { opacity: 0.75; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+.state-enter { animation: state-enter var(--motion-normal) var(--ease-out); }
 
 .hero-panel {
   background: linear-gradient(115deg,
@@ -354,6 +392,27 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
   transition: transform var(--motion-normal) var(--ease-out), opacity var(--motion-fast) linear;
 }
 .nav-item[aria-current='page']::before { transform: scaleY(1); opacity: 1; }
+.nav-item .nav-icon {
+  transition: color var(--motion-fast) linear, transform var(--motion-normal) var(--ease-out);
+}
+.nav-item[aria-current='page'] .nav-icon { transform: scale(1.06); }
+.message-selection { transition: background-color var(--motion-normal) var(--ease-out), box-shadow var(--motion-normal) var(--ease-out); }
+.message-selection[aria-current='true'] { box-shadow: inset 3px 0 var(--color-accent); }
+
+/* The web phone bar mirrors the selected tab without shifting its label or tap target. */
+.mobile-tab-icon { isolation: isolate; display: inline-flex; }
+.mobile-tab-icon::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -3px -9px;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  opacity: 0;
+  transform: scale(0.75);
+  transition: transform var(--motion-normal) var(--ease-out), opacity var(--motion-fast) linear;
+}
+.mobile-tab[aria-current='page'] .mobile-tab-icon::before { opacity: 1; transform: scale(1); }
 
 .skeleton-shimmer {
   position: relative;
@@ -437,8 +496,8 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
 }
 
 /* Reveal loaded content without delaying its availability or moving its layout. */
-.content-reveal { animation: content-reveal var(--motion-normal) var(--ease-out); }
-@keyframes content-reveal { from { opacity: 0.92; } to { opacity: 1; } }
+.content-reveal { animation: content-reveal 200ms var(--ease-out); }
+@keyframes content-reveal { from { opacity: 0.88; } to { opacity: 1; } }
 .progress-fill { transform-origin: left center; transition: transform 700ms var(--ease-out); }
 
 /* A brief hint in the walkthrough stops on its own. */
@@ -449,7 +508,11 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-group-content[data-state], .content-reveal, .tour-attention { animation: none; }
+  .nav-group-content[data-state], .content-reveal, .tour-attention,
+  .view-enter, .week-enter, .state-enter, .mobile-nav-panel[data-state], .mobile-nav-overlay[data-state] { animation: none; }
+  .nav-item .nav-icon, .message-selection, .mobile-tab-icon::before { transition: none; }
+  .nav-item[aria-current='page'] .nav-icon, .mobile-tab-icon::before,
+  .mobile-tab[aria-current='page'] .mobile-tab-icon::before { transform: none; }
   .progress-fill { transition: none; }
 }
 
