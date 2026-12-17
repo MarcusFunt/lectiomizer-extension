@@ -5,6 +5,9 @@ primary_target: "website/index.html"
 related_targets: ["website/style.css"]
 ---
 
+> Historical design record for the earlier Compact interface. Current design and source paths are in [DESIGN.md](/DESIGN.md).
+
+
 # Website
 
 Scope: the public website in `website/` (home, features, teachers). Visitor mode: Persuade (home, features); the teacher page leans Read.

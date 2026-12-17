@@ -5,6 +5,13 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## Personlige ændringer under udvikling
+
+- Lectiomizer har fået blå og turkise farver og et nyt L-ikon.
+- Valg, paneler og indlæsning giver tydeligere visuel feedback.
+- Tekst i beskeder og feedback kan bevares under en midlertidig sessionskontrol.
+
+De følgende afsnit er historiske upstream-noter. Dialogen i appen henter fortsat upstreams udgivelsesnoter fra GitHub.
 ## 2.4.6
 
 - Du kan nu vedhæfte billeder, når du skriver til assistenten.

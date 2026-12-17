@@ -1,34 +1,20 @@
-<!--
-Tak for din PR! Læs dette først:
-
-- Større ændringer og nye funktioner: åbn et issue først, og vent på et ja, før du skriver koden.
-  PR'er uden aftale kan blive lukket, selvom koden er fin.
-- Én ting pr. PR. Ingen omformatering, omdøbning eller oprydning af filer, du ellers ikke rører.
-- Hæv ikke versionen og rør ikke CHANGELOG.md – det sker ved udgivelsen.
-- Ingen nye tjenester, servere, analyseværktøjer eller afhængigheder uden aftale.
-- Brug aldrig rigtige elevdata i fixtures, tests eller skærmbilleder.
--->
-
 ## Hvad og hvorfor
 
-<!-- Hvad ændrer PR'en, og hvilket problem løser den? -->
-
-Lukker #
+<!-- Beskriv ændringen og dens formål for Lectiomizer Personal. -->
 
 ## Sådan er det testet
 
-<!-- Hvad har du gjort for at se, at det virker? Hvilken browser og skole? -->
+<!-- Angiv kommandoer og resultater. Brug syntetiske data til automatiserede tests. Beskriv eventuel manuel kontrol og begrænsninger. -->
 
 ## Skærmbilleder
 
-<!-- Ved ændringer i brugerfladen: før og efter, gerne lyst og mørkt tema. Slør personlige oplysninger. -->
+<!-- Ved ændringer i brugerfladen kan du tilføje billeder med syntetiske oplysninger i lyst og mørkt tema. -->
 
 ## Tjekliste
 
-- [ ] Der er et issue, som maintaineren har sagt ja til (eller det er en lille, åbenlys rettelse).
-- [ ] `npm run typecheck` og `npm test` kører uden fejl.
-- [ ] Jeg har selv prøvet ændringen i appen (`npm run dev:app` eller en rigtig Lectio-session).
-- [ ] Teksten i brugerfladen er på dansk og passer til resten af appen.
-- [ ] PR'en sender ikke data nye steder hen (eller det er beskrevet ovenfor og i `PRIVACY.md`).
-- [ ] Jeg accepterer, at mit bidrag udgives under projektets licens, [Sustainable Use License 1.0](https://github.com/Turtlezztz/lectiomizer-extension/blob/main/LICENSE.md).
-- [ ] Jeg forstår og står inde for al koden – også det, en AI har skrevet.
+- [ ] `npm run typecheck` og `npm test` er kørt, eller eventuelle fejl er beskrevet.
+- [ ] Relevante server-, bygge- og browserkontroller er kørt. Se [verifikation](../docs/VERIFICATION.md).
+- [ ] Ny brugerfladetekst passer til appens danske sprog.
+- [ ] Ændringer i dataflow eller eksterne tjenester er beskrevet i [privatlivsnoterne](../PRIVACY.md).
+- [ ] Tests, fixtures og billeder indeholder ingen virkelige elevoplysninger.
+- [ ] Relevant dokumentation er opdateret, og bidraget respekterer [licensen](../LICENSE.md).

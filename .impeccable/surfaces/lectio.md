@@ -1,3 +1,5 @@
+> Historical design record for the earlier Compact interface. Current design and source paths are in [DESIGN.md](/DESIGN.md).
+
 # Lectio student interface
 
 Mode: Operate. Approved design: Compact, selected through the Impeccable decision page on 2026-10-02. Approved comp: `.impeccable/mocks/decision/dense.png` (sidecar approved true). The user's selected screenshot and Build this action approve its layout; implement that directly.

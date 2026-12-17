@@ -1,3 +1,5 @@
+> Historical design record for the earlier Compact interface. Current design and source paths are in [DESIGN.md](/DESIGN.md).
+
 # Page-specific workspaces — version 0.2
 
 Mode: Operate. User requests complete page layouts, reordering and responsive behavior for Forside, Opgaver, Beskeder, Fravær, Karakterer, Studieplan, Dokumenter, Bøger and Aktivitetsforside. The approved Compact identity stays; the generic native content layout is replaced.

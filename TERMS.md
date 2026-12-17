@@ -1,79 +1,13 @@
-# Servicevilkår for Lectiomizer
+# Vilkår for Lectiomizer Personal
 
-*Senest opdateret: 27. november 2026*
+*Udkast til udviklingsversionen, 17. december 2026.*
 
-Disse vilkår gælder, når du installerer og bruger browserudvidelsen Lectiomizer ("udvidelsen"). Når du
-bruger udvidelsen, accepterer du vilkårene. Hvis du ikke kan acceptere dem, skal du afinstallere udvidelsen.
+Lectiomizer Personal er en uofficiel personlig fork af [Lectiomizer](https://github.com/Turtlezztz/lectiomizer-extension). Den er uafhængig af Lectio, Macom, skoler og den oprindelige udvikler. Ophavsret og softwarelicens fremgår af [LICENSE.md](LICENSE.md).
 
-## 1. Hvad Lectiomizer er
+Brug kun din egen Lectio-konto og følg skolens regler samt Lectios vilkår. Brug ikke appen til at omgå adgangskontrol, indsamle andres oplysninger eller belaste tjenester unødigt. Giv kun en MCP-klient adgang, hvis du stoler på den og dens databehandling.
 
-Lectiomizer er en gratis browserudvidelse, der viser dine egne oplysninger fra Lectio i en ny brugerflade.
-Den giver også valgfri funktioner til notifikationer, Google Kalender-synkronisering, en AI-assistent og en
-lokal MCP-server.
+Officiel Lectio er kilden til frister, karakterer og afleveringsstatus. Ved eksamen bruges den portal, skolen angiver. Appen er under udvikling, og synkronisering, notifikationer og AI-svar kan være forsinkede eller forkerte. Kontrollér en usikker aflevering i officiel Lectio, før du forsøger igen.
 
-Lectiomizer er et uafhængigt projekt og er **ikke** tilknyttet, sponsoreret eller godkendt af Lectio, Macom,
-din skole, Google eller OpenAI. Alle varemærker tilhører deres respektive ejere.
+Valgfrie tjenester har deres egne vilkår og privatlivspolitikker. Dataflow og lokal lagring er beskrevet i [PRIVACY.md](PRIVACY.md). Den oprindelige udgivers vilkår er bevaret som [historisk upstream-dokument](docs/upstream/TERMS-2026-11-27.md).
 
-## 2. Din brug
-
-- Du må kun bruge Lectiomizer med din egen Lectio-konto.
-- Du skal fortsat overholde Lectios vilkår og din skoles regler for brug af Lectio og IT. Lectiomizer
-  ændrer ikke, hvad du har adgang til. Den viser kun det, du allerede kan se i Lectio.
-- Du må ikke bruge udvidelsen til at belaste Lectio unødigt, omgå adgangskontrol, indsamle andres data eller
-  til noget ulovligt.
-- Hvis du deler en MCP-parringsnøgle eller giver andre programmer adgang via MCP-serveren, er du selv ansvarlig
-  for, hvad de gør med dine data.
-
-## 3. Tredjepartstjenester
-
-Nogle funktioner bruger tjenester fra andre. De er valgfrie og skal slås til af dig:
-
-- **Google Kalender** er omfattet af Googles vilkår og privatlivspolitik.
-- **Assistenten** bruger dit eget ChatGPT-abonnement og er omfattet af OpenAIs vilkår og privatlivspolitik.
-  Det, du bruger, tæller med i dit eget forbrug og dine egne grænser hos OpenAI.
-- **MCP-klienter**, som du forbinder til, er omfattet af deres egne vilkår.
-
-Vi har ingen kontrol over disse tjenester og er ikke ansvarlige for deres tilgængelighed, priser eller
-behandling af data.
-
-## 4. AI-svar
-
-Assistentens svar laves af en AI-model og kan være forkerte, ufuldstændige eller forældede. Tjek altid vigtige
-oplysninger i Lectio selv, fx afleveringsfrister, karakterer, fravær og skemaændringer. Det er dit ansvar,
-hvordan du bruger svarene. Det gælder også i forhold til din skoles regler om brug af AI i skolearbejde.
-
-## 5. Ingen garanti
-
-Lectiomizer stilles til rådighed **"som den er"** og uden nogen form for garanti. Udvidelsen læser Lectios
-sider, og når Lectio ændrer sig, kan dele af udvidelsen holde op med at virke eller vise forkerte oplysninger,
-indtil den bliver opdateret. Vi garanterer ikke, at udvidelsen altid virker, er fejlfri eller viser korrekte og
-fuldstændige oplysninger. Det gælder også notifikationer og kalenderbegivenheder.
-
-Lectio er altid den officielle kilde. Hvis Lectiomizer og Lectio er uenige, er det Lectio, der gælder.
-
-## 6. Ansvarsbegrænsning
-
-I det omfang loven tillader det, er udviklerne ikke ansvarlige for tab eller skade, der opstår ved brug af
-Lectiomizer. Det gælder fx en mistet aflevering, en overset aflysning eller besked, fejl i en
-kalendersynkronisering eller fejl i AI-svar. Intet i disse vilkår begrænser rettigheder, du har efter
-ufravigelig lovgivning.
-
-## 7. Privatliv
-
-Hvordan udvidelsen håndterer dine data, står i [privatlivspolitikken](PRIVACY.md).
-
-## 8. Ændringer og ophør
-
-Vi kan til enhver tid ændre, sætte på pause eller stoppe udvidelsen eller dele af den. Vi kan også opdatere
-disse vilkår. Den seneste version ligger altid i repoet, med datoen øverst. Hvis du bliver ved med at bruge
-udvidelsen efter en ændring, accepterer du de nye vilkår.
-
-Du kan til enhver tid holde op med at bruge Lectiomizer ved at afinstallere den.
-
-## 9. Lovvalg
-
-Vilkårene er underlagt dansk ret.
-
-## 10. Kontakt
-
-Spørgsmål om vilkårene kan stilles på [GitHub](https://github.com/Turtlezztz/lectiomizer-extension/issues).
+Dette dokument angiver udviklingsversionens forventede brug. En offentlig tjeneste eller distribution kræver en selvstændig gennemgang af operatør, kontaktoplysninger og gældende vilkår.

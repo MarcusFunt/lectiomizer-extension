@@ -1,44 +1,32 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
+## Identity
 
-## Platform
-web
+Lectiomizer Personal is an unofficial personal fork of [Lectiomizer](https://github.com/Turtlezztz/lectiomizer-extension), currently based on upstream 2.4.6. It is independent of Lectio, Macom, schools and the upstream developer. Preserve the upstream copyright and license notices.
 
-## Stack
-Extension and app: React + TypeScript, built with WXT (Chrome and Firefox) and Vite. A Capacitor wrapper of the same React app exists for iOS and Android on the `mobile-app` branch (unreleased). Website (`website/`): static HTML, CSS and a small vanilla `site.js`, no build step.
+## Users and purpose
 
-## Users
-Danish upper-secondary (gymnasium) students who use Lectio every day to check their schedule, homework, assignments, messages, grades and absence. Secondary audience: their teachers, who reach the website to understand or opt out of teacher ratings (`/laerere/`).
+Danish upper-secondary students use the app to review their own Lectio schedule, homework, assignments, messages, grades and absence. The app renders a separate interface using the existing Lectio session. Official Lectio remains the source of truth for deadlines and submissions.
 
-## Product Purpose
-Lectiomizer is a free browser extension that turns Lectio into a fast, modern app. It reads the student's data from Lectio in the background, using the Lectio login they already have, and shows it in its own interface. Lectio itself stays untouched alongside. Success means a student opens Lectiomizer instead of Lectio, and the parts Lectiomizer lacks still open in Lectio one click away.
+## Current platforms
 
-## Positioning
-"Lectio, bare hurtigere." It's the same Lectio and the same login, with no new account and no server in between, but built as one coherent app instead of a layer on top. It adds what Lectio lacks: weighted grade average and "what if", an absence calculator, homework as a checklist, change notifications, iBøger reading, calendar sync, ⌘K search, dark theme, an assistant and an MCP server.
+- Chrome and Chromium extension with a separate personal identity. Chrome also has a read-only guest view.
+- Firefox extension with its own ID and temporary local installation support. Guest mode is unavailable.
+- Capacitor source projects for Android and iOS, built from the shared React interface. Native login, storage and upload behavior need device validation.
+- Loopback-only synthetic previews for development. They cannot read real school data.
 
-## Operating Context
-Students install it in Chrome, Edge, Brave, Opera, Arc or Firefox 142+ on a computer. Chrome builds ship through the Chrome Web Store. Firefox builds are signed on AMO and served from GitHub releases. The website detects the visitor's browser and points Download at the right store or file. The website also fetches the live install count (`lectiomizer.turtlezz.dk/v1/stats`) and the latest release version from GitHub.
+The personal build has no public store listing or release channel. The upstream website and release tooling describe the original distribution.
 
-## Capabilities and Constraints
-- Independent project, not affiliated with Lectio, Macom or any school. This must stay stated.
-- Free. The assistant requires the student's own paid ChatGPT plan.
-- No Safari support yet. On phones the extension isn't installable today. A mobile app is in progress and may only be teased ("on the way"), with no store links or dates.
-- Teacher ratings: one vote per student, codes only, deleted after a year, shown only after five votes; teachers can opt out by mail.
-- Website language is Danish.
+## Design
 
-## Brand Commitments
-- Name "Lectiomizer" and the existing logo mark (an L with two stacked tiles) stay.
-- Voice: plain, friendly Danish, addressed to the student as "du". No hype.
+The default identity uses blue primary actions, teal secondary accents, cool surfaces and a two-bar L mark. The app supports light and dark themes, optional blue/teal accent variants, compact spacing and reduced motion. See [DESIGN.md](DESIGN.md).
 
-## Evidence on Hand
-- App screenshots made with synthetic demo data, in `website/assets/`: overview (light and dark), schedule (light and dark), assignments, homework, messages and grades. They must stay labeled as demo data.
-- Live install count and release version (fetched at runtime).
-- Public source code on GitHub (`Turtlezztz/lectiomizer-extension`), plus PRIVACY.md and TERMS.md.
-- No testimonials, school endorsements, press or user numbers beyond the live count. Do not invent any.
+## Capabilities and limits
 
-## Product Principles
-- Keep real student information and actions intact. Lectio stays one click away.
-- Everything stays in the student's browser: no Lectiomizer account, no server in between.
-- Put daily tasks within reach. Speed and coherence are the product.
-- Be honest about limits (browsers, phones, paid assistant).
+The interface includes the overview, schedule, homework, assignments, messages, grades, absence, study plan, directories, books, documents, questionnaires and optional integrations. Availability depends on Lectio markup, permissions and platform capabilities. The phone shell checks only while open. The assistant and MCP tools read Lectio data. Direct submissions require separate confirmation from live assignment history and are not validated on a real account.
+
+Remembered sessions bind to one school and student per installation. Guest mode is a separate, read-only Chromium view. Optional services and their data flows are documented in [PRIVACY.md](PRIVACY.md).
+
+## Voice
+
+Use clear Danish for student-facing text. Keep names, times, locations, status and recovery actions easy to find. Do not promise release readiness, school approval or service availability without evidence.

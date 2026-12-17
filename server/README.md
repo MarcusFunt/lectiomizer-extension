@@ -1,3 +1,5 @@
+> Upstream service reference. The checked-in Worker configuration targets the upstream domain. This personal fork does not claim to operate that service. Configure and review a separate deployment before running one. See [privacy notes](../PRIVACY.md).
+
 # Lectiomizer-stemmer (server)
 
 En lille server til **lærer- og lokalebedømmelser** i Lectiomizer: elever kan give en lærer eller et lokale 👍
@@ -7,7 +9,7 @@ navne, rå id'er eller IP-adresser.
 - En Cloudflare Worker med D1 (Cloudflares SQLite). Ingen afhængigheder i selve Workeren.
 - Endpoints på `https://lectiomizer.turtlezz.dk`: `PUT /v1/vote`, `POST /v1/tally` og `POST /v1/tallies`
   (bedømmelser), `POST /v1/install` og `GET /v1/stats` (installationstal) samt `PUT`/`DELETE /v1/feed` og
-  `GET /v1/feed/<token>.ics` (kalenderlinks, se nedenfor). Der er ikke andre. Desuden en Cron Trigger, der
+  `GET /v1/feed/<token>.ics` (kalenderlinks, se nedenfor). Der er også POST /v1/session til Turnstile-verifikation. Desuden en Cron Trigger, der
   hver nat sletter stemmer, som er mere end et år gamle, og kalendere, der ikke er opdateret i 30 dage.
 
 ## Udvikling
@@ -221,3 +223,7 @@ kommer ikke igen.
   tallet er uden den.
 
 If TURNSTILE=required, set TURNSTILE_SECRET before enabling vote writes. A missing or blank secret makes vote writes and verification-session creation return 503 until configured.
+
+## Turnstile and deployment scope
+
+The Worker supports off, optional and required Turnstile modes in src/session.ts. In required mode, a missing TURNSTILE_SECRET prevents session creation and vote writes. A successful POST /v1/session returns a short-lived signed session for vote requests. Configure the matching verification page and secrets for a deployment you control. The checked-in wrangler.toml names the upstream service and database. Do not deploy it unchanged for this personal fork.

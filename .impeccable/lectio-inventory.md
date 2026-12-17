@@ -1,3 +1,5 @@
+> Historical design record for the earlier Compact interface. Current design and source paths are in [DESIGN.md](/DESIGN.md).
+
 # Lectio integration inventory
 
 Inspected in a user-provided student session on 2026-10-02. No session cookies, credentials, messages, grades or student records are saved in this repository.

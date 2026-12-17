@@ -1,3 +1,5 @@
+> Historical upstream assessment. It identifies the original operator and does not establish a legal basis for a separate fork or deployment. See [current privacy notes](../PRIVACY.md).
+
 # Lærerbedømmelser: afvejning og konsekvensanalyse
 
 *Senest opdateret: 1. december 2026 (minimum på 5 stemmer tilføjet)*
@@ -8,7 +10,7 @@ forenklet konsekvensanalyse (art. 35) og fortegnelsen over behandlingen (art. 30
 
 Dokumentet er skrevet af den dataansvarlige og er ikke en juridisk udtalelse. Det bliver opdateret, når
 funktionen ændres. Den tekniske beskrivelse står i [`server/README.md`](../server/README.md), og det, brugerne
-får at vide, står i [privatlivspolitikken](../PRIVACY.md#lærerbedømmelser).
+får at vide, står i [privatlivspolitikken](upstream/PRIVACY-2026-12-02.md#lærerbedømmelser).
 
 ## 1. Dataansvarlig
 

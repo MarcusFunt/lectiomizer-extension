@@ -1,3 +1,5 @@
+> Historical design record for the earlier Compact interface. Current design and source paths are in [DESIGN.md](/DESIGN.md).
+
 disposition: fix
 
 Missing inputs: no QUALITY BAR card, five-block direction contract with corroborated FORM seed, or hero reproduction checkpoint was supplied. Review uses the approved Compact comp and supplied surface brief. Authenticated source was structurally inspected; these captures are synthetic fixtures with Lectio's native CSS, and real Firefox login/actions remain user validation.

@@ -1,3 +1,5 @@
+> Historical comparison against upstream 2.4.5, recorded on 15 December 2026. The current personal build is based on 2.4.6. See [verification](VERIFICATION.md) for current checks.
+
 # Test comparison with upstream 2.4.5
 
 Measured on 15 December 2026 on Marcus Computer. Upstream is `12f55a74753ada437e26230bb402260fdd5cab3a`. The fork is the integration branch based on PR #3 at `81b11143cb9c45c2b079257fa0b22b190de4061e` with upstream merged and the journal removed.

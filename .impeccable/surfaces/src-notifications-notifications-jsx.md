@@ -5,6 +5,9 @@ primary_target: "src/notifications/Notifications.jsx"
 related_targets: ["src/notifications.css", "src/content.jsx", "src/notifications/context.js", "src/notifications/changes.js", "src/notifications/store.js"]
 ---
 
+> Historical design record for the earlier Compact interface. Current design and source paths are in [DESIGN.md](/DESIGN.md).
+
+
 # Lectio notifications
 
 Mode: Operate. Scope: a shared notification centre in the Lectiomizer toolbar, beside settings, for students tracking lesson changes, Lectio messages and assignments. Preserve the approved Compact world: white surfaces, utility red, Source Sans 3, fine neutral rules and Lucide outline icons. This brief records the new surface without changing the global design contract.

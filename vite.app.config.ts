@@ -43,7 +43,12 @@ export function fixtures(): Plugin {
         const indexFile = resolve(dir, 'index.json');
         const index: Record<string, string> = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, 'utf8')) : {};
         // Convenience for preview navigation only. Tests load explicitly named synthetic files.
-        const file = index[key] || Object.entries(index).find(([name]) => name.split('?')[0] === key.split('?')[0])?.[1];
+        // Only the first synthetic thread has a full thread fixture.
+        const thread = target.pathname.toLowerCase().endsWith('/beskeder2.aspx') &&
+          target.searchParams.get('type')?.toLowerCase() === 'visbesked';
+        const file = thread
+          ? target.searchParams.get('id') === '0' ? index['/lectio/123/beskeder2.aspx?demo=traad'] : undefined
+          : index[key] || Object.entries(index).find(([name]) => name.split('?')[0] === key.split('?')[0])?.[1];
         if (!file || !/^[a-f0-9]{16}\.html$/.test(file)) {
           res.statusCode = 404;
           return res.end('No synthetic fixture for that page.');

@@ -1,3 +1,5 @@
+> Historical design record for the earlier Compact interface. Current design and source paths are in [DESIGN.md](/DESIGN.md).
+
 # Candidate worlds
 1. Scandinavian timetable: spacious blue-on-white scheduling; familiar daily utility.
 2. Notebook margins: cream sheets and ink-red due dates; study planning rituals.

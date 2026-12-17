@@ -5,6 +5,9 @@ primary_target: "src/views/ProfileCard.jsx"
 related_targets: ["src/views/avatars.jsx", "src/readers/profile.js", "src/views.css", "src/content.jsx"]
 ---
 
+> Historical design record for the earlier Compact interface. Current design and source paths are in [DESIGN.md](/DESIGN.md).
+
+
 # Person cards
 
 Mode: Operate. Scope: a shared person card opened from an individual avatar in the sidebar, message threads, selected message recipients and assignment groups. Preserve the approved Compact world: white surfaces, utility red, Source Sans 3, fine neutral rules and Lucide outline icons. PRODUCT.md and DESIGN.md remain the global authority; this brief records the narrow shipped surface.

@@ -1,3 +1,5 @@
+> Historical design record for the earlier Compact interface. Current design and source paths are in [DESIGN.md](/DESIGN.md).
+
 ## verdict
 
 1. Hero checkpoint — resolved: hero-repro.png exists at 1536×1024 and shows the native homepage's first viewport. The surface brief honestly identifies it as a late checkpoint; it does not claim the original reproduction stage happened on time.

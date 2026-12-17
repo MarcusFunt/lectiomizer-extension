@@ -21,3 +21,7 @@ The shared theme is defined in `src/styles/app.css`. It applies to the extension
 ## Verification
 
 Run the existing typecheck, unit tests and extension and mobile builds. Review the synthetic preview in both themes and on a narrow phone viewport. Check keyboard navigation and the operating system's reduced-motion setting.
+
+## Assets and previews
+
+The browser mark is in public/icon/brand.svg with packaged PNG sizes in the same directory. The native notification tint is configured separately in capacitor.config.ts. Regenerate the current synthetic screenshots with node scripts/capture-doc-screenshots.mjs. The script needs a Chromium executable and free loopback ports 5299 and 5298.

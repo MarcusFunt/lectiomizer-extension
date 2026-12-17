@@ -5,6 +5,9 @@ primary_target: "src/views/HomeView.jsx"
 related_targets: ["src/readers/home.js"]
 ---
 
+> Historical design record for the earlier Compact interface. Current design and source paths are in [DESIGN.md](/DESIGN.md).
+
+
 # Forside (home)
 
 Mode: Operate. Scope: `forside.aspx`, rebuilt as a data-driven view (`src/readers/home.js`, `src/views/HomeView.jsx`) inside the approved Compact world. Audience: students opening Lectio to know what's next.
